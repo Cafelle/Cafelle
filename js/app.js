@@ -16,7 +16,7 @@ function render() {
     .sort((a, b) => (isStale(a) - isStale(b)) || (a.count / a.capacity - b.count / b.capacity));
   $("grid").innerHTML = list.length
     ? list.map((c) => cardHtml(c, { owner: !!user && c.ownerUid === user.uid, showMap: openMaps.has(c.id), showHist: openHist.has(c.id), rows: hist[c.id] })).join("")
-    : `<div class="empty">${cafes.length ? "Tidak ada cafe yang cocok. Coba ubah pencarian atau filter." : "Belum ada cafe. Barista bisa masuk lalu klik “Daftarkan cafe”."}</div>`;
+    : `<div class="empty"><img src="img/empty.svg" alt="" width="190" height="143"><p>${cafes.length ? "Tidak ada cafe yang cocok. Coba ubah pencarian atau filter." : "Belum ada cafe. Barista bisa masuk lalu klik “Daftarkan cafe”."}</p></div>`;
 }
 async function showHistory(id) {
   hist[id] = await loadHistory(id);
@@ -44,10 +44,10 @@ $("grid").addEventListener("click", async (e) => {
 
 async function share(c) {
   if (!c) return;
-  const text = isStale(c) ? `Cek kondisi ${c.name} di Cek Keramaian Cafe:`
-    : `${c.name} lagi ${c.count >= c.capacity ? "penuh" : LABEL[status(c)].toLowerCase()} (${c.count} dari ${c.capacity} kursi). Lihat di Cek Keramaian Cafe:`;
+  const text = isStale(c) ? `Cek kondisi ${c.name} di CAFELLE:`
+    : `${c.name} lagi ${c.count >= c.capacity ? "penuh" : LABEL[status(c)].toLowerCase()} (${c.count} dari ${c.capacity} kursi). Lihat di CAFELLE:`;
   const url = location.origin + location.pathname;
-  if (navigator.share) { try { await navigator.share({ title: "Cek Keramaian Cafe", text, url }); } catch (_) {} }
+  if (navigator.share) { try { await navigator.share({ title: "CAFELLE", text, url }); } catch (_) {} }
   else window.open("https://wa.me/?text=" + encodeURIComponent(text + " " + url), "_blank", "noopener");
 }
 

@@ -1,79 +1,95 @@
-:root{--bg:#F5F6F2;--surface:#FFFFFF;--ink:#22302C;--mute:#78867F;--line:#E3E8E2;--brand:#22302C;--brand-ink:#FFFFFF;
---sepi:#4F9580;--sepi-bg:#E3F1EB;--sedang:#B98B2E;--sedang-bg:#F8EFD8;--ramai:#C25D70;--ramai-bg:#F8E3E7;
---orb1:#CDE7DC;--orb2:#F4D8DD;--orb3:#D3E3F1}
-@media (prefers-color-scheme:dark){:root{--bg:#0F1715;--surface:#17221F;--ink:#E9F0EC;--mute:#8FA39A;--line:#26352F;--brand:#E9F0EC;--brand-ink:#0F1715;
---sepi:#7CC4AC;--sepi-bg:#1B3A31;--sedang:#E5BE6A;--sedang-bg:#3A3118;--ramai:#E88A9B;--ramai-bg:#41202A;--orb1:#1E4A3D;--orb2:#4A2530;--orb3:#1F3A52}}
+:root{color-scheme:light;
+--bg1:#E8F1E4;--bg2:#EEF0DF;--bg3:#F6EEDC;--ink:#24342A;--mute:#617464;--line:rgba(36,52,42,.14);--surface:rgba(255,255,255,.8);--solid:#FFFFFF;--shadow:0 12px 30px rgba(70,110,70,.16);
+--btn-bg:linear-gradient(135deg,#A9D6A0,#CBD38A);--btn-ink:#1E3324;--t1:#2E7A4E;--t2:#4F8A3A;--t3:#8A6A2A;
+--sepi:#256B3F;--sepi-bg:#D6EDD3;--sepi-fill:linear-gradient(90deg,#8CCB8A,#56AE6B);--sepi-tint:rgba(210,236,206,.95);
+--sedang:#8A5A00;--sedang-bg:#F8EBC0;--sedang-fill:linear-gradient(90deg,#F0D27A,#DFB045);--sedang-tint:rgba(248,235,192,.95);
+--ramai:#A8402E;--ramai-bg:#F6DAD0;--ramai-fill:linear-gradient(90deg,#E9A28F,#D9715B);--ramai-tint:rgba(246,218,208,.95);
+--lama-tint:rgba(232,236,222,.95);--orb1:#CDE5C6;--orb2:#E6DDB8;--orb3:#D9E9D0}
 *{box-sizing:border-box}
-body{overflow-x:hidden;margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.6 Manrope,system-ui,sans-serif}
+html{background:var(--bg1)}
+body{margin:0;min-height:100vh;overflow-x:hidden;color:var(--ink);font:400 16px/1.6 Manrope,system-ui,sans-serif;background:linear-gradient(160deg,var(--bg1) 0%,var(--bg2) 55%,var(--bg3) 100%)}
 .wrap{max-width:1040px;margin:0 auto;padding:14px 20px 64px}
 
-.hero{position:relative;padding:8px 0 34px;margin-bottom:6px;isolation:isolate}
+.hero{position:relative;padding:8px 0 34px;isolation:isolate}
 .orbs{position:absolute;inset:-40px -60px auto -60px;height:380px;z-index:-1;pointer-events:none;-webkit-mask-image:linear-gradient(#000 55%,transparent);mask-image:linear-gradient(#000 55%,transparent)}
-.orbs span{position:absolute;border-radius:50%;filter:blur(60px);opacity:.75;animation:drift 18s ease-in-out infinite alternate}
-.orbs span:nth-child(1){width:300px;height:300px;background:var(--orb1);left:8%;top:10px}
-.orbs span:nth-child(2){width:260px;height:260px;background:var(--orb2);right:12%;top:50px;animation-delay:-6s}
-.orbs span:nth-child(3){width:220px;height:220px;background:var(--orb3);left:42%;top:120px;animation-delay:-12s}
+.orbs span{position:absolute;border-radius:50%;filter:blur(55px);opacity:.9;animation:drift 18s ease-in-out infinite alternate}
+.orbs span:nth-child(1){width:300px;height:300px;background:var(--orb1);left:6%;top:10px}
+.orbs span:nth-child(2){width:260px;height:260px;background:var(--orb2);right:10%;top:40px;animation-delay:-6s}
+.orbs span:nth-child(3){width:240px;height:240px;background:var(--orb3);left:40%;top:110px;animation-delay:-12s}
 @keyframes drift{from{transform:translate(0,0) scale(1)}to{transform:translate(40px,24px) scale(1.12)}}
 .authbar{display:flex;gap:10px;align-items:center;justify-content:flex-end;font-size:.88rem;color:var(--mute);flex-wrap:wrap;min-height:40px}
-h1{font:400 clamp(2.5rem,9vw,5rem)/1 "Instrument Serif",Georgia,serif;letter-spacing:-.015em;margin:34px 0 16px}
+h1{font:400 clamp(2.5rem,9vw,5rem)/1.05 "Instrument Serif",Georgia,serif;letter-spacing:.06em;margin:34px 0 16px;color:var(--ink);background:linear-gradient(100deg,var(--t1),var(--t2) 55%,var(--t3));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;padding-bottom:.08em}
+.hero-art{display:block;width:min(340px,88%);height:auto;margin:22px auto 0}
+.ground{display:block;width:100%;height:auto;margin:44px 0 0}
+.empty img{display:block;max-width:60%;height:auto;margin:0 auto 10px}
+.empty p{margin:0}
+@media (min-width:860px){.hero{min-height:320px}.hero-art{position:absolute;right:0;top:30px;width:330px;margin:0;z-index:0}h1{font-size:clamp(2.8rem,6vw,4.8rem)}}
+h1,.hero p{position:relative;z-index:1}
+.hero p.tagline{font:italic 400 clamp(1.5rem,3.6vw,2.1rem)/1.2 "Instrument Serif",Georgia,serif;color:var(--ink);margin:0 0 10px;max-width:none}
+.hero p.sub{max-width:38ch}
 .hero p{margin:0;max-width:40ch;color:var(--mute);font-size:1.08rem}
 
-.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 22px}
-.search{flex:1 1 220px;min-height:48px;padding:12px 20px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--ink);font:inherit}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 24px}
+.search{flex:1 1 220px;min-height:50px;padding:12px 22px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--ink);font:inherit;box-shadow:var(--shadow);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.search::placeholder{color:var(--mute)}
 .chips{display:flex;gap:8px;flex-wrap:wrap}
-.chip{min-height:44px;border:1px solid var(--line);background:transparent;color:var(--ink);padding:8px 18px;border-radius:999px;font:600 .9rem Manrope,sans-serif;cursor:pointer;white-space:nowrap}
-.chip[aria-pressed="true"]{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
-button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--sepi);outline-offset:3px}
-.btn{min-height:44px;border:0;border-radius:999px;padding:10px 22px;font:700 .92rem Manrope,sans-serif;cursor:pointer;background:var(--brand);color:var(--brand-ink);text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px}
-.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.chip{min-height:44px;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:8px 18px;border-radius:999px;font:600 .9rem Manrope,sans-serif;cursor:pointer;white-space:nowrap;transition:transform .2s}
+.chip:hover{transform:translateY(-1px)}
+.chip[aria-pressed="true"]{background:var(--btn-bg);color:var(--btn-ink);border-color:transparent;box-shadow:var(--shadow)}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--t2);outline-offset:3px}
+.btn{min-height:44px;border:0;border-radius:999px;padding:10px 22px;font:700 .92rem Manrope,sans-serif;cursor:pointer;background:var(--btn-bg);color:var(--btn-ink);text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 6px 16px rgba(110,170,210,.25);transition:transform .2s}
+.btn:hover{transform:translateY(-1px)}
+.btn.ghost{background:var(--surface);color:var(--ink);border:1px solid var(--line);box-shadow:none}
 .btn.sm{padding:8px 16px;font-size:.84rem}
-.btn.danger{background:transparent;color:var(--ramai);border:1px solid var(--ramai);margin-right:auto}
-.btn.danger.armed{background:var(--ramai);color:#fff}
+.btn.danger{background:transparent;color:var(--ramai);border:1px solid var(--ramai);margin-right:auto;box-shadow:none}
+.btn.danger.armed{background:var(--ramai-fill);color:#fff}
 .btn:disabled{opacity:.6;cursor:wait}
 
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:20px}
-.card{background:var(--surface);border:1px solid var(--line);border-radius:24px;padding:26px 24px 22px;display:flex;flex-direction:column;gap:16px}
+.card{--tint:var(--lama-tint);background:linear-gradient(180deg,var(--tint),var(--surface) 62%);border:1px solid var(--line);border-radius:28px;padding:26px 24px 22px;display:flex;flex-direction:column;gap:16px;box-shadow:var(--shadow);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);transition:transform .25s}
+.card:hover{transform:translateY(-3px)}
+.card.sepi{--tint:var(--sepi-tint)}.card.sedang{--tint:var(--sedang-tint)}.card.ramai{--tint:var(--ramai-tint)}.card.stale{--tint:var(--lama-tint)}
 .card h2{font:400 1.65rem/1.1 "Instrument Serif",Georgia,serif;margin:0}
 .addr{color:var(--mute);font-size:.9rem;margin:6px 0 0}
 .top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
-.badge{display:inline-flex;align-items:center;gap:7px;padding:5px 13px;border-radius:999px;font-weight:700;font-size:.78rem;white-space:nowrap}
+.badge{display:inline-flex;align-items:center;gap:7px;padding:5px 13px;border-radius:999px;font-weight:700;font-size:.78rem;white-space:nowrap;background:var(--solid)}
 .badge::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
 .sepi .badge{background:var(--sepi-bg);color:var(--sepi)}.sedang .badge{background:var(--sedang-bg);color:var(--sedang)}.ramai .badge{background:var(--ramai-bg);color:var(--ramai)}
 .count{display:flex;align-items:baseline;gap:10px}
 .count b{font:400 3.2rem/1 "Instrument Serif",Georgia,serif}
 .count span{color:var(--mute);font-size:.92rem}
-.meter{height:8px;border-radius:99px;background:var(--line);overflow:hidden}
+.meter{height:10px;border-radius:99px;background:var(--line);overflow:hidden}
 .meter i{display:block;height:100%;border-radius:99px;background:var(--mute);transition:width .8s ease}
-.sepi .meter i{background:var(--sepi)}.sedang .meter i{background:var(--sedang)}.ramai .meter i{background:var(--ramai)}
-.card.stale .badge{background:var(--line);color:var(--mute)}
+.sepi .meter i{background:var(--sepi-fill)}.sedang .meter i{background:var(--sedang-fill)}.ramai .meter i{background:var(--ramai-fill)}
+.card.stale .badge{background:var(--solid);color:var(--mute)}
 .card.stale .count b{color:var(--mute)}
-.card.stale .meter i{background:var(--mute);opacity:.5}
-.warn{background:var(--sedang-bg);color:var(--sedang);border-radius:14px;padding:9px 14px;font-size:.84rem;font-weight:600}
+.card.stale .meter i{background:var(--mute);opacity:.45}
+.warn{background:var(--sedang-bg);color:var(--sedang);border-radius:16px;padding:9px 14px;font-size:.84rem;font-weight:600}
 .meta{color:var(--mute);font-size:.84rem}
 .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto}
-.map iframe{width:100%;height:220px;border:0;border-radius:18px}
-.hist{background:var(--bg);border-radius:18px;padding:14px}
+.map iframe{width:100%;height:220px;border:0;border-radius:20px}
+.hist{background:var(--solid);border-radius:20px;padding:14px}
 .hist p{margin:10px 0 0;font-size:.86rem}
 .bars{display:flex;align-items:flex-end;gap:3px;height:80px}
-.bars b{flex:1;border-radius:4px 4px 0 0;background:var(--line)}
-.bars b.sepi{background:var(--sepi)}.bars b.sedang{background:var(--sedang)}.bars b.ramai{background:var(--ramai)}
+.bars b{flex:1;border-radius:5px 5px 0 0;background:var(--line)}
+.bars b.sepi{background:var(--sepi-fill)}.bars b.sedang{background:var(--sedang-fill)}.bars b.ramai{background:var(--ramai-fill)}
 .axis{display:flex;justify-content:space-between;font-size:.74rem;color:var(--mute);margin-top:4px}
-.empty{grid-column:1/-1;text-align:center;padding:52px 20px;border:1px dashed var(--line);border-radius:24px;color:var(--mute)}
-.setup{background:var(--ramai-bg);color:var(--ramai);border-radius:18px;padding:16px 18px;margin-bottom:18px;font-weight:600}
+.empty{grid-column:1/-1;text-align:center;padding:52px 20px;border:1px dashed var(--line);border-radius:28px;color:var(--mute);background:var(--surface)}
+.setup{background:var(--ramai-bg);color:var(--ramai);border-radius:20px;padding:16px 18px;margin-bottom:18px;font-weight:600}
 
-dialog{border:0;border-radius:28px;padding:28px;width:min(420px,92vw);background:var(--surface);color:var(--ink);max-height:92vh;overflow:auto}
-dialog::backdrop{background:rgba(15,23,21,.45);backdrop-filter:blur(3px)}
+dialog{border:0;border-radius:30px;padding:28px;width:min(420px,92vw);background:var(--solid);color:var(--ink);max-height:92vh;overflow:auto;box-shadow:0 24px 60px rgba(60,90,130,.3)}
+dialog::backdrop{background:rgba(40,60,90,.35);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)}
 dialog h3{font:400 1.8rem "Instrument Serif",Georgia,serif;margin:0 0 4px}
 label{display:block;font-weight:700;font-size:.86rem;margin:16px 0 6px}
-input{width:100%;min-height:46px;padding:11px 16px;border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);font:inherit}
+input{width:100%;min-height:46px;padding:11px 16px;border:1px solid var(--line);border-radius:16px;background:var(--bg2);color:var(--ink);font:inherit}
 .stepper{display:flex;gap:10px;align-items:center}
-.stepper button{width:56px;height:56px;flex:none;border-radius:50%;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:1.6rem;cursor:pointer}
+.stepper button{width:56px;height:56px;flex:none;border-radius:50%;border:1px solid var(--line);background:var(--bg1);color:var(--ink);font-size:1.6rem;cursor:pointer}
 .stepper input{text-align:center;font:400 2.2rem "Instrument Serif",Georgia,serif;height:56px}
 .row{display:flex;gap:10px;margin-top:22px;justify-content:flex-end;flex-wrap:wrap}
 .msg{color:var(--ramai);font-size:.86rem;min-height:1.2em;margin:8px 0 0}
 .link{background:none;border:0;color:var(--ink);font:700 .88rem Manrope,sans-serif;cursor:pointer;padding:8px 0;margin-top:10px;text-decoration:underline}
-.credit{font-size:.82rem;color:var(--mute);text-align:center;margin-top:8px}
 .note{font-size:.82rem;color:var(--mute);margin-top:36px;text-align:center}
+.credit{font-size:.82rem;color:var(--mute);text-align:center;margin-top:8px}
 
 @media (max-width:560px){
   .wrap{padding:8px 16px 48px}
@@ -85,7 +101,7 @@ input{width:100%;min-height:46px;padding:11px 16px;border:1px solid var(--line);
   #addBtn{width:100%}
   .grid{grid-template-columns:1fr;gap:14px}
   .actions .btn{flex:1 1 calc(50% - 8px)}
-  dialog{width:100%;max-width:100%;margin:auto 0 0;border-radius:28px 28px 0 0;padding:26px 20px calc(24px + env(safe-area-inset-bottom,0px))}
+  dialog{width:100%;max-width:100%;margin:auto 0 0;border-radius:30px 30px 0 0;padding:26px 20px calc(24px + env(safe-area-inset-bottom,0px))}
   .row .btn{flex:1 1 auto}
 }
-@media (prefers-reduced-motion:reduce){.orbs span{animation:none}.meter i{transition:none}}
+@media (prefers-reduced-motion:reduce){.orbs span{animation:none}.meter i,.card,.btn,.chip{transition:none}}

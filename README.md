@@ -1,4 +1,4 @@
-# Cek Keramaian Cafe
+# CAFELLE
 
 Website untuk mengecek apakah sebuah cafe sedang ramai atau sepi. Barista memasukkan jumlah orang di cafe, pengunjung melihat statusnya dan lokasinya lewat Google Maps.
 
@@ -8,7 +8,8 @@ Website untuk mengecek apakah sebuah cafe sedang ramai atau sepi. Barista memasu
 ngopi-radar/
 ├── index.html        Kerangka halaman (hanya HTML, tanpa JavaScript di dalamnya)
 ├── css/
-│   └── style.css     Seluruh tampilan, warna, dan tampilan ponsel
+│   └── style.css     Warna, bentuk, dan tata letak (termasuk tampilan ponsel)
+├── img/              Ilustrasi: cafe, cangkir, dan bukit
 ├── js/
 │   ├── config.js     Konfigurasi Firebase (satu-satunya file yang perlu Anda isi)
 │   ├── firebase.js   Menyalakan Firebase, mengekspor db dan auth
@@ -82,7 +83,7 @@ Atau lewat terminal:
 ```bash
 git init
 git add .
-git commit -m "Cek Keramaian Cafe"
+git commit -m "CAFELLE"
 git branch -M main
 git remote add origin https://github.com/USERNAME/ngopi-radar.git
 git push -u origin main
