@@ -45,7 +45,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
 .btn.danger.armed{background:var(--ramai-fill);color:#fff}
 .btn:disabled{opacity:.6;cursor:wait}
 
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:20px;align-items:start}
 .card{--tint:var(--lama-tint);background:linear-gradient(180deg,var(--tint),var(--surface) 62%);border:1px solid var(--line);border-radius:28px;padding:26px 24px 22px;display:flex;flex-direction:column;gap:16px;box-shadow:var(--shadow);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);transition:transform .25s}
 .card:hover{transform:translateY(-3px)}
 .card.sepi{--tint:var(--sepi-tint)}.card.sedang{--tint:var(--sedang-tint)}.card.ramai{--tint:var(--ramai-tint)}.card.stale{--tint:var(--lama-tint)}
