@@ -1,9 +1,87 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+
+    // Pemilik cafe = user yang login dan uid-nya sama dengan ownerUid cafe.
+    function isCafeOwner(cafeId) {
+      return request.auth != null
+        && get(/databases/$(database)/documents/cafes/$(cafeId)).data.ownerUid == request.auth.uid;
+    }
+
+    // Batas 3 cafe per akun: penghitung owners/{uid} harus ikut berubah dalam batch yang sama.
+    function cafePath(cid) { return /databases/$(database)/documents/cafes/$(cid); }
+    function ownerPath(uid) { return /databases/$(database)/documents/owners/$(uid); }
+    function newCafeInBatch(uid, cid) {
+      return cid is string && !exists(cafePath(cid))
+        && getAfter(cafePath(cid)).data.ownerUid == uid;
+    }
+    function cafeDeletedInBatch(uid, cid) {
+      return cid is string
+        && get(cafePath(cid)).data.ownerUid == uid
+        && get(cafePath(cid)).data.deleted == false
+        && getAfter(cafePath(cid)).data.deleted == true;
+    }
+
+    // Validasi pesanan baru dari pelanggan (Fitur 2). Pelanggan tidak perlu login.
+    function validNewOrder(cafeId, d) {
+      return d.keys().hasOnly(['customerName', 'note', 'items', 'qty', 'total', 'method', 'status', 'payment', 'stockTaken', 'createdAt', 'updatedAt'])
+        && d.keys().hasAll(['customerName', 'note', 'items', 'total', 'method', 'status', 'payment', 'stockTaken', 'createdAt', 'updatedAt'])
+        && d.customerName is string && d.customerName.size() > 0 && d.customerName.size() <= 40
+        && d.note is string && d.note.size() <= 120
+        && d.items is list && d.items.size() > 0 && d.items.size() <= 15
+        && (!('qty' in d) || (d.qty is map && d.qty.size() == d.items.size()))
+        && d.total is int && d.total >= 0 && d.total <= 100000000
+        && d.method in ['qris', 'wa']
+        && d.status == 'baru' && d.payment == 'menunggu' && d.stockTaken is bool
+        && (d.stockTaken == false || 'qty' in d)
+        && d.createdAt is int && d.updatedAt == d.createdAt
+        && d.createdAt > request.time.toMillis() - 600000
+        && d.createdAt < request.time.toMillis() + 600000
+        && get(cafePath(cafeId)).data.deleted == false;
+    }
+
+    // Fitur 3: pelanggan boleh mengurangi stok menu HANYA bersama pesanan baru yang dibuat
+    // dalam transaksi yang sama, dan pengurangannya harus persis sama dengan qty di pesanan itu.
+    function orderPath(cafeId, oid) { return /databases/$(database)/documents/cafes/$(cafeId)/orders/$(oid); }
+    function reserveStock(cafeId, mid) {
+      let d = request.resource.data;
+      let o = getAfter(orderPath(cafeId, d.lastOrder)).data;
+      return d.diff(resource.data).affectedKeys().hasOnly(['stock', 'lastOrder'])
+        && d.lastOrder is string
+        && d.lastOrder != resource.data.get('lastOrder', '')
+        && resource.data.available == true
+        && d.stock is int && d.stock >= 0
+        && o.stockTaken == true && o.status == 'baru'
+        && o.createdAt > request.time.toMillis() - 120000
+        && o.qty[mid] == resource.data.stock - d.stock;
+    }
+
+    // Validasi dokumen menu (Fitur 1).
+    function validMenu(d) {
+      return d.keys().hasOnly(['name', 'category', 'price', 'desc', 'photo', 'stock', 'available', 'createdAt', 'updatedAt',
+                               'bestSeller', 'discountType', 'discount', 'lastOrder'])
+        && d.keys().hasAll(['name', 'category', 'price', 'stock', 'available', 'createdAt', 'updatedAt'])
+        && d.name is string && d.name.size() > 0 && d.name.size() <= 60
+        && d.category is string && d.category.size() > 0 && d.category.size() <= 30
+        && d.price is int && d.price >= 0 && d.price <= 100000000
+        && (!('desc' in d) || (d.desc is string && d.desc.size() <= 200))
+        && (!('photo' in d) || d.photo == null || (d.photo is string && d.photo.size() <= 200000))
+        && d.stock is int && d.stock >= 0 && d.stock <= 100000
+        && d.available is bool
+        && d.createdAt is int && d.updatedAt is int
+        // Best Seller pilihan pemilik & diskon (persen maks. 90, atau potongan < harga)
+        && (!('lastOrder' in d) || d.lastOrder is string)
+        && (!('bestSeller' in d) || d.bestSeller is bool)
+        && (!('discountType' in d) || d.discountType in ['pct', 'rp'])
+        && (!('discount' in d) || (d.discount is int && d.discount >= 0
+            && ((d.get('discountType', 'rp') == 'pct' && d.discount <= 90)
+                || (d.get('discountType', 'rp') == 'rp' && d.discount < d.price))));
+    }
+
     match /cafes/{id} {
       allow read: if true;
 
+      // Sama seperti sebelumnya, ditambah 2 baris terakhir: batas 3 cafe per akun.
       allow create: if request.auth != null
         && request.resource.data.keys().hasOnly(
           ['name', 'address', 'capacity', 'count', 'updatedAt', 'deleted', 'ownerUid'])
@@ -18,18 +96,29 @@ service cloud.firestore {
         && request.resource.data.capacity > 0
         && request.resource.data.capacity <= 1000
         && request.resource.data.count == 0
-        && request.resource.data.deleted == false;
+        && request.resource.data.deleted == false
+        && getAfter(ownerPath(request.auth.uid)).data.lastCafe == id
+        && getAfter(ownerPath(request.auth.uid)).data.cafes <= 3;
 
+      // DIPERLUAS: pemilik sekarang juga boleh mengubah 'categories' (Fitur 1) dan 'phone' (Fitur 2).
+      // Cafe yang sudah dihapus tidak bisa diaktifkan lagi (agar batas 3 cafe tidak diakali).
       allow update: if request.auth != null
         && request.auth.uid == resource.data.ownerUid
         && request.resource.data.diff(resource.data).affectedKeys()
-             .hasOnly(['count', 'updatedAt', 'deleted'])
+             .hasOnly(['count', 'updatedAt', 'deleted', 'categories', 'phone'])
         && request.resource.data.count is int
         && request.resource.data.count >= 0
-        && request.resource.data.count <= 5000;
+        && request.resource.data.count <= 5000
+        && (!('categories' in request.resource.data)
+            || (request.resource.data.categories is list
+                && request.resource.data.categories.size() <= 20))
+        && (!('phone' in request.resource.data) || request.resource.data.phone == ''
+            || (request.resource.data.phone is string && request.resource.data.phone.matches('^62[0-9]{8,13}$')))
+        && !(resource.data.deleted == true && request.resource.data.deleted == false);
 
       allow delete: if false;
 
+      // TIDAK BERUBAH
       match /history/{hid} {
         allow read: if true;
         allow create: if request.auth != null
@@ -42,6 +131,69 @@ service cloud.firestore {
           && request.resource.data.ts is int;
         allow update, delete: if false;
       }
+
+      // BARU (Fitur 1): menu milik tiap cafe. Semua orang bisa melihat,
+      // hanya pemilik cafe yang bisa menambah, mengubah, dan menghapus.
+      match /menu/{mid} {
+        allow read: if true;
+        allow create: if isCafeOwner(id) && validMenu(request.resource.data);
+        allow update: if (isCafeOwner(id) && validMenu(request.resource.data)
+            && request.resource.data.createdAt == resource.data.createdAt)
+          || reserveStock(id, mid);
+        allow delete: if isCafeOwner(id);
+      }
+
+      // BARU (Fitur 2): pesanan. Pelanggan membuat pesanan dan membuka pesanannya
+      // sendiri lewat ID (get). Daftar semua pesanan (list) hanya untuk pemilik cafe.
+      match /orders/{oid} {
+        allow get: if true;
+        allow list: if isCafeOwner(id);
+        allow create: if validNewOrder(id, request.resource.data);
+        allow update: if isCafeOwner(id)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'payment', 'stockTaken', 'updatedAt'])
+          && request.resource.data.status in ['baru', 'diproses', 'selesai', 'dibatalkan']
+          && request.resource.data.payment in ['menunggu', 'berhasil', 'gagal']
+          && request.resource.data.stockTaken is bool
+          && request.resource.data.updatedAt is int;
+        allow delete: if false;
+      }
+
+      // BARU (Fitur 2): gambar QRIS cafe. BARU: 'stats' = menu terlaris otomatis.
+      match /assets/{aid} {
+        allow read: if true;
+        allow create, update: if isCafeOwner(id) && (
+          (aid == 'qris'
+            && request.resource.data.keys().hasOnly(['data', 'updatedAt'])
+            && request.resource.data.data is string && request.resource.data.data.size() <= 300000
+            && request.resource.data.updatedAt is int)
+          || (aid == 'stats'
+            && request.resource.data.keys().hasOnly(['day', 'today', 'weekKey', 'week', 'updatedAt'])
+            && request.resource.data.day is string && request.resource.data.weekKey is string
+            && request.resource.data.today is list && request.resource.data.today.size() <= 10
+            && request.resource.data.week is list && request.resource.data.week.size() <= 10
+            && request.resource.data.updatedAt is int));
+        allow delete: if isCafeOwner(id);
+      }
+    }
+
+    // BARU: penghitung cafe aktif per akun (maksimal 3).
+    match /owners/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow create: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['cafes', 'lastCafe'])
+        && request.resource.data.cafes is int
+        && request.resource.data.cafes >= 1 && request.resource.data.cafes <= 3
+        && newCafeInBatch(uid, request.resource.data.lastCafe);
+      allow update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['cafes', 'lastCafe'])
+        && request.resource.data.cafes is int
+        && ((request.resource.data.cafes == resource.data.cafes + 1
+              && request.resource.data.cafes <= 3
+              && newCafeInBatch(uid, request.resource.data.lastCafe))
+            || (request.resource.data.cafes == resource.data.cafes - 1
+              && request.resource.data.cafes >= 0
+              && cafeDeletedInBatch(uid, request.resource.data.lastCafe)));
+      allow delete: if false;
     }
   }
 }

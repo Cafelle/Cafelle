@@ -1,6 +1,6 @@
-<!DOCTYPE html>
+ <!DOCTYPE html>
 <html lang="id">
-<head>
+<head>  
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#F5F6F2">
@@ -8,8 +8,9 @@
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
 </head>
-<body>
+<body class="has-nav">
 <div class="wrap">
+  <div id="viewKeramaian" class="view">
   <header class="hero">
     <div class="orbs" aria-hidden="true"><span></span><span></span><span></span></div>
     <div class="authbar" id="authBar"></div>
@@ -23,7 +24,12 @@
     <img class="hero-art" src="img/hero.svg" alt="" width="480" height="360">
   </header>
 
-  <div id="setup" class="setup" hidden>Firebase belum dikonfigurasi. Isi <b>firebaseConfig</b> di index.html, lalu muat ulang halaman. Panduannya ada di README.md.</div>
+  <div id="setup" class="setup" hidden>Firebase belum dikonfigurasi. Isi <b>firebaseConfig</b> di js/config.js, lalu muat ulang halaman. Panduannya ada di README.md.</div>
+
+  <section id="myOrders" class="myorders" hidden>
+    <h2 class="mgroup">Pesanan saya</h2>
+    <div id="myOrderList" class="olist"></div>
+  </section>
 
   <div class="tools">
     <input id="q" class="search" type="search" placeholder="Cari nama cafe atau alamat" aria-label="Cari cafe">
@@ -34,13 +40,97 @@
   <main class="grid" id="grid" aria-live="polite"></main>
   <img class="ground" src="img/ground.svg" alt="" width="1200" height="140">
   <p class="note">Jumlah pengunjung dimasukkan oleh barista dan bukan hitungan otomatis. Angka yang belum diperbarui lebih dari 2 jam ditandai sebagai data lama.</p>
+  </div>
+
+  <div id="viewKasir" class="view" hidden>
+  <header class="page-head">
+    <div class="authbar" id="kAuth"></div>
+    <div>
+      <p class="eyebrow" id="kEyebrow">CAFELLE</p>
+      <h2 class="page-title" id="kName">Kasir</h2>
+      <p class="page-sub" id="kAddr"></p>
+      <a class="btn ghost sm switch-cafe" id="switchCafe" href="#kasir" hidden>Ganti cafe</a>
+    </div>
+  </header>
+
+  <div id="kGate" class="empty"><p>Memuat…</p></div>
+
+  <section id="loginBox" class="panel" hidden>
+    <h2 class="panel-title" id="lTitle">Masuk kasir</h2>
+    <p class="meta">Khusus barista atau pemilik cafe untuk mengelola menu dan pesanan.</p>
+    <label for="lEmail">Email</label><input id="lEmail" type="email" autocomplete="username">
+    <label for="lPass">Kata sandi (minimal 6 karakter)</label><input id="lPass" type="password" autocomplete="current-password">
+    <p class="msg" id="lMsg"></p>
+    <button class="btn wide" id="lSave" type="button">Masuk</button>
+    <button class="link" id="lToggle" type="button">Belum punya akun? Daftar</button>
+  </section>
+
+  <section id="pickBox" hidden>
+    <h2 class="mgroup">Pilih cafe <span id="pickN"></span></h2>
+    <div class="mlist" id="pickList"></div>
+  </section>
+
+  <div id="kApp" hidden>
+    <nav class="ktabs" id="kTabs" aria-label="Bagian kasir">
+      <button type="button" data-tab="orders" aria-selected="true">Pesanan <span class="nbadge" id="newBadge" hidden>0</span></button>
+      <button type="button" data-tab="menu" aria-selected="false">Menu</button>
+      <button type="button" data-tab="history" aria-selected="false">Riwayat</button>
+      <button type="button" data-tab="settings" aria-selected="false">Pengaturan</button>
+    </nav>
+
+    <section id="tabOrders">
+      <div class="cats" id="oFilter"></div>
+      <div id="orderList" aria-live="polite"></div>
+    </section>
+
+    <section id="tabMenu" hidden>
+      <div class="tools">
+        <input id="mq" class="search" type="search" placeholder="Cari menu" aria-label="Cari menu">
+        <button class="btn" id="addMenu">+ Tambah menu</button>
+      </div>
+      <div id="bestPanel" class="bestpanel"></div>
+      <div class="cats" id="cats"></div>
+      <div id="menuList" aria-live="polite"></div>
+    </section>
+
+    <section id="tabHistory" hidden>
+      <div class="cats" id="hRange"></div>
+      <div class="stats" id="hStats"></div>
+      <div id="hTop"></div>
+      <div id="hList"></div>
+    </section>
+
+    <section id="tabSettings" hidden>
+      <div class="panel setting">
+        <h3 class="panel-title">Nomor WhatsApp cafe</h3>
+        <p class="meta" id="waState"></p>
+        <label for="setPhone">Nomor WhatsApp</label>
+        <div class="addrow"><input id="setPhone" type="tel" inputmode="tel" placeholder="081234567890"><button class="btn" id="setSave" type="button">Simpan</button></div>
+        <p class="msg" id="setMsg"></p>
+      </div>
+      <div class="panel setting">
+        <h3 class="panel-title">QRIS cafe</h3>
+        <p class="meta" id="qrState"></p>
+        <img id="qrPrev" class="qris" alt="QRIS cafe" hidden>
+        <div class="photo-btns">
+          <label class="btn ghost sm" for="qrFile">Upload gambar QRIS</label>
+          <button class="btn ghost sm" id="qrDel" type="button" hidden>Hapus QRIS</button>
+        </div>
+        <input id="qrFile" type="file" accept="image/*" hidden>
+        <p class="msg" id="qrMsg"></p>
+        <p class="meta">Pakai QRIS statis dari bank atau e-wallet merchant Anda. Pelanggan memasukkan nominal sendiri, lalu kasir menandai pembayaran berhasil atau gagal di tab Pesanan.</p>
+      </div>
+    </section>
+  </div>
+  </div>
+
   <footer class="credit">Dibuat oleh<br><b>AL-GIFARI SYAWAL</b> (NIM 250209501002) dan <b>MAJEEDAH MAHYUDDIN</b> (NIM 250209500023)</footer>
 </div>
 
 <dialog id="authDlg">
   <h3 id="authTitle">Masuk barista</h3>
   <p class="meta">Khusus barista atau pemilik cafe untuk mendaftarkan dan memperbarui cafe.</p>
-  <label for="uEmail">Email</label><input id="uEmail" type="email" autocomplete="email">
+  <label for="uEmail">Email</label><input id="uEmail" type="email" autocomplete="off">
   <label for="uPass">Kata sandi (minimal 6 karakter)</label><input id="uPass" type="password" autocomplete="current-password">
   <p class="msg" id="authMsg"></p>
   <div class="row"><button class="btn ghost" id="authCancel">Batal</button><button class="btn" id="authSave">Masuk</button></div>
@@ -73,6 +163,143 @@
   <div class="row"><button class="btn ghost" id="addCancel">Batal</button><button class="btn" id="addSave">Simpan cafe</button></div>
 </dialog>
 
+<dialog id="menuDlg" class="form-dlg">
+  <div class="fhead">
+    <h3 id="mTitle">Tambah menu</h3>
+    <p class="meta">Isi formulir di bawah. Tanda <span class="req">*</span> wajib diisi.</p>
+  </div>
+
+  <div class="q">
+    <label for="mName">Nama menu <span class="req">*</span></label>
+    <input id="mName" maxlength="60" placeholder="Contoh: Es Kopi Susu">
+  </div>
+
+  <div class="q">
+    <label for="mCat">Kategori <span class="req">*</span></label>
+    <select id="mCat"></select>
+    <div id="newCatWrap" hidden>
+      <input id="mNewCat" maxlength="30" placeholder="Contoh: Dessert, Tea, Milkshake" aria-label="Nama kategori baru">
+      <label for="mNewGroup" class="sublabel">Masuk ke kelompok</label>
+      <select id="mNewGroup" aria-label="Kelompok kategori baru"><option value="Drink">Drink</option><option value="Food">Food</option></select>
+      <p class="hint">Kategori baru langsung tersimpan untuk cafe ini.</p>
+    </div>
+  </div>
+
+  <div class="q">
+    <label for="mPrice">Harga (Rp) <span class="req">*</span></label>
+    <input id="mPrice" type="number" inputmode="numeric" min="1" max="100000000" step="1" placeholder="25000">
+    <p class="hint" id="mPriceHint"></p>
+  </div>
+
+  <div class="q">
+    <label for="mDiscType">Diskon</label>
+    <div class="discrow">
+      <select id="mDiscType" aria-label="Jenis diskon">
+        <option value="">Tanpa diskon</option>
+        <option value="pct">Persen (%)</option>
+        <option value="rp">Potongan (Rp)</option>
+      </select>
+      <input id="mDisc" type="number" inputmode="numeric" min="1" step="1" aria-label="Besar diskon" hidden>
+    </div>
+    <p class="hint" id="mDiscHint"></p>
+  </div>
+
+  <div class="q">
+    <label for="mDesc">Deskripsi singkat</label>
+    <textarea id="mDesc" maxlength="200" rows="3" placeholder="Contoh: Espresso, susu segar, gula aren."></textarea>
+    <p class="hint"><span id="mDescN">0</span>/200 karakter</p>
+  </div>
+
+  <div class="q">
+    <label>Foto menu</label>
+    <img id="mPreview" class="photo-prev" alt="Pratinjau foto menu" hidden>
+    <div class="photo-btns">
+      <label class="btn ghost sm" for="mFile">Pilih foto</label>
+      <button class="btn ghost sm" id="mPhotoDel" type="button" hidden>Hapus foto</button>
+    </div>
+    <input id="mFile" type="file" accept="image/*" hidden>
+    <p class="hint" id="mPhotoMsg">Foto otomatis dikompres supaya website tetap ringan.</p>
+  </div>
+
+  <div class="q">
+    <label for="mStock">Jumlah stok <span class="req">*</span></label>
+    <div class="stepper">
+      <button type="button" id="sMinus" aria-label="Kurangi stok">−</button>
+      <input id="mStock" type="number" inputmode="numeric" min="0" max="100000" value="10">
+      <button type="button" id="sPlus" aria-label="Tambah stok">+</button>
+    </div>
+  </div>
+
+  <div class="q">
+    <label class="switch" for="mBest">
+      <span>Best Seller<small>Tampilkan label Best Seller pilihan cafe. Label "Terlaris hari ini/minggu ini" muncul otomatis dari penjualan.</small></span>
+      <input id="mBest" type="checkbox">
+    </label>
+  </div>
+
+  <div class="q">
+    <label class="switch" for="mAvail">
+      <span>Status tersedia<small>Matikan jika menu sedang tidak dijual.</small></span>
+      <input id="mAvail" type="checkbox" checked>
+    </label>
+  </div>
+
+  <p class="msg" id="mMsg"></p>
+  <div class="row">
+    <button class="btn danger" id="mDelete" type="button" hidden>Hapus menu</button>
+    <button class="btn ghost" id="mCancel" type="button">Batal</button>
+    <button class="btn" id="mSave" type="button">Simpan menu</button>
+  </div>
+</dialog>
+
+<dialog id="catDlg">
+  <h3>Kelola kategori</h3>
+  <p class="meta">Kategori dikelompokkan ke Drink dan Food. Kategori bawaan tidak bisa dihapus. Kategori tambahan bisa dihapus jika tidak dipakai menu mana pun.</p>
+  <div id="catList" class="catlist"></div>
+  <label for="catNew">Tambah kategori</label>
+  <div class="addrow">
+    <select id="catGroup" aria-label="Kelompok"><option value="Drink">Drink</option><option value="Food">Food</option></select>
+    <input id="catNew" maxlength="30" placeholder="Contoh: Dessert">
+    <button class="btn" id="catAdd" type="button">Tambah</button>
+  </div>
+  <p class="msg" id="catMsg"></p>
+  <div class="row"><button class="btn ghost" id="catClose" type="button">Tutup</button></div>
+</dialog>
+
+<dialog id="orderDlg" class="order-dlg">
+  <div class="ohead">
+    <div><p class="eyebrow">Pesan di</p><h3 id="oCafe">Cafe</h3></div>
+    <button class="iconbtn" id="oClose" type="button" aria-label="Tutup">×</button>
+  </div>
+  <section id="oStepMenu">
+    <div class="cats" id="oCats"></div>
+    <p class="msg" id="oMenuMsg"></p>
+    <div id="oMenu"></div>
+  </section>
+  <section id="oStepCart" hidden>
+    <button class="link" id="oBack" type="button">← Tambah menu lain</button>
+    <h4 class="mgroup">Keranjang</h4>
+    <div id="oCart"></div>
+    <label for="oName">Nama pemesan <span class="req">*</span></label>
+    <input id="oName" maxlength="40" autocomplete="name" placeholder="Nama Anda">
+    <label for="oNote">Catatan / nomor meja</label>
+    <input id="oNote" maxlength="120" placeholder="Contoh: Meja 4, gula sedikit">
+    <p class="flabel">Metode pembayaran</p>
+    <div class="paygrid" id="oPay"></div>
+    <p class="msg" id="oMsg"></p>
+  </section>
+  <section id="oStepDone" hidden>
+    <div id="oDone"></div>
+  </section>
+  <div class="obar" id="oBar"><button class="btn wide" id="oNext" type="button">Lihat keranjang</button></div>
+</dialog>
+
+<nav class="appnav" aria-label="Pilih jendela">
+  <a href="#keramaian" data-view="keramaian" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm8 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM2 19c0-3 2.7-5 6-5s6 2 6 5M14.5 14.2c.5-.1 1-.2 1.5-.2 3.3 0 6 2 6 5"/></svg>Cek Keramaian</a>
+  <a href="#kasir" data-view="kasir"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Zm3 5h6M9 12h6M9 16h3"/></svg>Kasir<span class="nbadge" id="navBadge" hidden>0</span></a>
+</nav>
 <script type="module" src="js/app.js"></script>
+<script type="module" src="js/kasir.js"></script>
+<script type="module" src="js/order-ui.js"></script>
 </body>
 </html>

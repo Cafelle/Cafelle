@@ -1,7 +1,7 @@
 import { $, LABEL, status, isStale, validFilter, matchesFilter } from "./utils.js";
 import { chipsHtml, authBarHtml, cardHtml } from "./views.js";
 import { authReady, watchUser, login, register, logout, authError } from "./auth.js";
-import { dbReady, subscribeCafes, addCafe, updateCount, removeCafe, loadHistory, saveError } from "./cafes.js";
+import { dbReady, subscribeCafes, addCafe, updateCount, removeCafe, loadHistory, saveError, MAX_CAFES } from "./cafes.js";
 
 let cafes = [], user = null, filter = "semua", cur = null, delArmed = false, authMode = "login";
 const openMaps = new Set(), openHist = new Set(), hist = {};
@@ -70,14 +70,19 @@ $("updSave").onclick = async () => {
 $("updDelete").onclick = async function () {
   if (!cur || !dbReady) return;
   if (!delArmed) { delArmed = true; this.textContent = "Yakin hapus? Klik lagi"; this.classList.add("armed"); return; }
-  try { await removeCafe(cur.id); $("updDlg").close(); }
+  try { await removeCafe(cur.id, user && user.uid); $("updDlg").close(); }
   catch (e) { $("updMsg").textContent = saveError(e); resetDelete(); }
 };
 
 $("addBtn").onclick = () => {
   if (!user) { openAuth("Masuk dulu sebagai barista untuk mendaftarkan cafe."); return; }
-  ["aName", "aAddr"].forEach((i) => ($(i).value = "")); $("aCap").value = 30; $("addMsg").textContent = ""; $("addDlg").showModal();
+  ["aName", "aAddr"].forEach((i) => ($(i).value = "")); $("aCap").value = 30; $("addMsg").textContent = "";
+  const owned = ownedCount();
+  $("addMsg").textContent = owned >= MAX_CAFES ? "Akun ini sudah punya " + owned + " cafe. Satu akun maksimal " + MAX_CAFES + " cafe." : "";
+  $("addSave").disabled = owned >= MAX_CAFES;
+  $("addDlg").showModal();
 };
+const ownedCount = () => (user ? cafes.filter((c) => c.ownerUid === user.uid).length : 0);
 $("addCancel").onclick = () => $("addDlg").close();
 $("addSave").onclick = async () => {
   const name = $("aName").value.trim(), address = $("aAddr").value.trim(), capacity = parseInt($("aCap").value, 10);
@@ -85,9 +90,9 @@ $("addSave").onclick = async () => {
   if (!name || !address) { $("addMsg").textContent = "Isi nama dan alamat cafe."; return; }
   if (!(capacity > 0 && capacity <= 1000)) { $("addMsg").textContent = "Kapasitas harus antara 1 dan 1000."; return; }
   $("addSave").disabled = true;
-  try { await addCafe({ name, address, capacity }, user.uid); $("addDlg").close(); }
-  catch (e) { $("addMsg").textContent = "Gagal menyimpan. Periksa koneksi lalu coba lagi."; }
-  finally { $("addSave").disabled = false; }
+  try { await addCafe({ name, address, capacity }, user.uid, ownedCount()); $("addDlg").close(); }
+  catch (e) { $("addMsg").textContent = e.code === "cafe-limit" ? saveError(e) : "Gagal menyimpan. Periksa koneksi lalu coba lagi."; }
+  finally { $("addSave").disabled = ownedCount() >= MAX_CAFES; }
 };
 
 function setMode(m) {

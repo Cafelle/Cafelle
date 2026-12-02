@@ -1,4 +1,4 @@
-import { collection, doc, setDoc, updateDoc, writeBatch, onSnapshot, getDocs, query, orderBy, limit }
+import { collection, doc, getDoc, updateDoc, writeBatch, onSnapshot, getDocs, query, orderBy, limit }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { db } from "./firebase.js";
 
@@ -11,9 +11,19 @@ export function subscribeCafes(onData, onError) {
     onError);
 }
 
-export function addCafe({ name, address, capacity }, ownerUid) {
-  return setDoc(doc(collection(db, "cafes")),
-    { name, address, capacity, count: 0, updatedAt: null, deleted: false, ownerUid });
+export const MAX_CAFES = 3;
+
+// Cafe baru + penghitung owners/{uid} disimpan bersamaan (batas 3 cafe per akun).
+// ownedNow = jumlah cafe aktif akun ini, dipakai untuk akun lama yang belum punya penghitung.
+export async function addCafe({ name, address, capacity }, ownerUid, ownedNow = 0) {
+  const ref = doc(collection(db, "cafes")), oRef = doc(db, "owners", ownerUid);
+  const o = await getDoc(oRef);
+  const next = (o.exists() ? o.data().cafes : ownedNow) + 1;
+  if (next > MAX_CAFES) throw Object.assign(new Error("batas cafe"), { code: "cafe-limit" });
+  const batch = writeBatch(db);
+  batch.set(ref, { name, address, capacity, count: 0, updatedAt: null, deleted: false, ownerUid });
+  batch.set(oRef, { cafes: next, lastCafe: ref.id });
+  return batch.commit();
 }
 
 export function updateCount(cafe, count) {
@@ -23,7 +33,16 @@ export function updateCount(cafe, count) {
   return batch.commit();
 }
 
-export const removeCafe = (id) => updateDoc(doc(db, "cafes", id), { deleted: true, updatedAt: Date.now() });
+// Hapus (soft delete) seperti sebelumnya; jika akun punya penghitung, slotnya dikembalikan.
+export async function removeCafe(id, ownerUid) {
+  const ref = doc(db, "cafes", id), data = { deleted: true, updatedAt: Date.now() };
+  const o = ownerUid ? await getDoc(doc(db, "owners", ownerUid)).catch(() => null) : null;
+  if (!o || !o.exists() || !(o.data().cafes > 0)) return updateDoc(ref, data);
+  const batch = writeBatch(db);
+  batch.update(ref, data);
+  batch.set(o.ref, { cafes: o.data().cafes - 1, lastCafe: id });
+  return batch.commit();
+}
 
 export async function loadHistory(id) {
   try {
@@ -33,4 +52,5 @@ export async function loadHistory(id) {
 }
 
 export const saveError = (e) =>
-  e.code === "permission-denied" ? "Anda bukan pemilik cafe ini." : "Gagal menyimpan. Periksa koneksi lalu coba lagi.";
+  e.code === "cafe-limit" ? "Satu akun maksimal punya " + MAX_CAFES + " cafe."
+  : e.code === "permission-denied" ? "Anda bukan pemilik cafe ini." : "Gagal menyimpan. Periksa koneksi lalu coba lagi.";
