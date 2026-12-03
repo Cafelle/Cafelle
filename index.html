@@ -34,7 +34,6 @@
   <div class="tools">
     <input id="q" class="search" type="search" placeholder="Cari nama cafe atau alamat" aria-label="Cari cafe">
     <div class="chips" id="chips"></div>
-    <button class="btn ghost" id="addBtn">Daftarkan cafe</button>
   </div>
 
   <main class="grid" id="grid" aria-live="polite"></main>
@@ -68,6 +67,7 @@
   <section id="pickBox" hidden>
     <h2 class="mgroup">Pilih cafe <span id="pickN"></span></h2>
     <div class="mlist" id="pickList"></div>
+    <button class="btn ghost wide addcafe" type="button" data-addcafe>+ Daftarkan cafe baru</button>
   </section>
 
   <div id="kApp" hidden>
@@ -102,6 +102,15 @@
     </section>
 
     <section id="tabSettings" hidden>
+      <div class="panel setting" id="cafePanel">
+        <h3 class="panel-title">Data cafe</h3>
+        <p class="meta" id="cafeInfo"></p>
+        <div class="cambtns">
+          <button class="btn" type="button" id="cafeUpd">Perbarui jumlah pengunjung</button>
+          <button class="btn ghost" type="button" data-addcafe>+ Daftarkan cafe lain</button>
+        </div>
+        <p class="meta">Tombol <b>Hapus cafe</b> ada di dalam "Perbarui jumlah pengunjung". Satu akun maksimal 3 cafe.</p>
+      </div>
       <div class="panel setting">
         <h3 class="panel-title">Status keramaian</h3>
         <p class="meta" id="crowdState"></p>
@@ -183,15 +192,6 @@
   <footer class="credit">Dibuat oleh<br><b>AL-GIFARI SYAWAL</b> (NIM 250209501002) dan <b>MAJEEDAH MAHYUDDIN</b> (NIM 250209500023)</footer>
 </div>
 
-<dialog id="authDlg">
-  <h3 id="authTitle">Masuk barista</h3>
-  <p class="meta">Khusus barista atau pemilik cafe untuk mendaftarkan dan memperbarui cafe.</p>
-  <label for="uEmail">Email</label><input id="uEmail" type="email" autocomplete="off">
-  <label for="uPass">Kata sandi (minimal 6 karakter)</label><input id="uPass" type="password" autocomplete="current-password">
-  <p class="msg" id="authMsg"></p>
-  <div class="row"><button class="btn ghost" id="authCancel">Batal</button><button class="btn" id="authSave">Masuk</button></div>
-  <button class="link" id="authToggle">Belum punya akun? Daftar</button>
-</dialog>
 
 <dialog id="updDlg">
   <h3 id="updName">Perbarui jumlah pengunjung</h3>

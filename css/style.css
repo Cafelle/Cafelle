@@ -463,3 +463,6 @@ em.disc{font-style:normal;font-size:.72rem;font-weight:700;color:var(--ramai);ba
 .dnote.sandbox .addrow{margin-top:8px}
 .dnote.sandbox input{min-height:40px;font-size:.78rem;background:#fff}
 .ometa.autopay{color:var(--info);font-weight:600}
+
+/* ===== Data cafe di Kasir ===== */
+#pickBox .addcafe{margin-top:12px}

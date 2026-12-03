@@ -15,30 +15,32 @@ export const MAX_CAFES = 3;
 
 // Cafe baru + penghitung owners/{uid} disimpan bersamaan (batas 3 cafe per akun).
 // ownedNow = jumlah cafe aktif akun ini, dipakai untuk akun lama yang belum punya penghitung.
-export async function addCafe({ name, address, capacity }, ownerUid, ownedNow = 0) {
-  const ref = doc(collection(db, "cafes")), oRef = doc(db, "owners", ownerUid);
+// database: koneksi yang dipakai (bawaan: db; jendela Kasir mengirim kasirDb agar memakai sesi Kasir).
+export async function addCafe({ name, address, capacity }, ownerUid, ownedNow = 0, database = db) {
+  const ref = doc(collection(database, "cafes")), oRef = doc(database, "owners", ownerUid);
   const o = await getDoc(oRef);
   const next = (o.exists() ? o.data().cafes : ownedNow) + 1;
   if (next > MAX_CAFES) throw Object.assign(new Error("batas cafe"), { code: "cafe-limit" });
-  const batch = writeBatch(db);
+  const batch = writeBatch(database);
   batch.set(ref, { name, address, capacity, count: 0, updatedAt: null, deleted: false, ownerUid });
   batch.set(oRef, { cafes: next, lastCafe: ref.id });
-  return batch.commit();
+  await batch.commit();
+  return ref.id;
 }
 
-export function updateCount(cafe, count) {
-  const now = Date.now(), batch = writeBatch(db);
-  batch.update(doc(db, "cafes", cafe.id), { count, updatedAt: now });
-  batch.set(doc(collection(db, "cafes", cafe.id, "history")), { count, capacity: cafe.capacity, ts: now });
+export function updateCount(cafe, count, database = db) {
+  const now = Date.now(), batch = writeBatch(database);
+  batch.update(doc(database, "cafes", cafe.id), { count, updatedAt: now });
+  batch.set(doc(collection(database, "cafes", cafe.id, "history")), { count, capacity: cafe.capacity, ts: now });
   return batch.commit();
 }
 
 // Hapus (soft delete) seperti sebelumnya; jika akun punya penghitung, slotnya dikembalikan.
-export async function removeCafe(id, ownerUid) {
-  const ref = doc(db, "cafes", id), data = { deleted: true, updatedAt: Date.now() };
-  const o = ownerUid ? await getDoc(doc(db, "owners", ownerUid)).catch(() => null) : null;
+export async function removeCafe(id, ownerUid, database = db) {
+  const ref = doc(database, "cafes", id), data = { deleted: true, updatedAt: Date.now() };
+  const o = ownerUid ? await getDoc(doc(database, "owners", ownerUid)).catch(() => null) : null;
   if (!o || !o.exists() || !(o.data().cafes > 0)) return updateDoc(ref, data);
-  const batch = writeBatch(db);
+  const batch = writeBatch(database);
   batch.update(ref, data);
   batch.set(o.ref, { cafes: o.data().cafes - 1, lastCafe: id });
   return batch.commit();

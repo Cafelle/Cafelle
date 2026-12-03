@@ -9,6 +9,8 @@ Panduan ini menjelaskan cara memasang versi baru CAFELLE: kasir, menu, transaksi
 ```
 Cafelle/
 ├── index.html          ← satu alamat, dua jendela (Cek Keramaian & Kasir)
+├── README.md
+├── img/                hero.svg (gambar rumah), ground.svg, empty.svg
 ├── firestore.rules     ← aturan keamanan database (WAJIB di-Publish ulang)
 ├── PANDUAN-UPDATE.md   ← file ini
 ├── PANDUAN-PEMBAYARAN.md ← BARU: memasang QRIS otomatis (Midtrans + Vercel)
@@ -38,8 +40,7 @@ Cafelle/
     └── payment-config.js BARU: alamat server pembayaran (kosong = fitur mati)
 ```
 
-**Tidak ada di zip (dan tidak perlu diubah):** folder `img/` (hero.svg, ground.svg, empty.svg) dan `README.md`.
-Keduanya tetap seperti sekarang di repo GitHub. **Jangan hapus folder `img/`.**
+Zip ini sudah **lengkap**, termasuk folder `img/` (gambar rumah cafe, bukit, dan cangkir) serta `README.md`, sama persis dengan yang ada di repo GitHub. **Jangan hapus folder `img/`** dari repo.
 
 ---
 
@@ -96,7 +97,9 @@ Tanpa langkah ini, pesanan, menu, dan stok tidak bisa disimpan. Pesan yang muncu
 ## 7. Pengaturan awal setiap cafe (oleh pemilik)
 
 1. Buka jendela **Kasir** (tombol bawah, atau langsung ke `…/Cafelle/#kasir`).
-2. **Masuk** dengan akun barista pemilik cafe. Login Kasir **terpisah** dari login di Cek Keramaian, jadi perlu masuk sekali lagi.
+2. **Masuk** dengan akun barista pemilik cafe (atau **Daftar** akun baru). Jendela Cek Keramaian untuk pengunjung **tidak punya login**; semua urusan pemilik ada di Kasir.
+   - Belum punya cafe? Tekan **+ Daftarkan cafe** (maks. 3 cafe per akun).
+   - **Pengaturan → Data cafe:** *Perbarui jumlah pengunjung*, *+ Daftarkan cafe lain*, dan *Hapus cafe* (di dalam Perbarui jumlah).
 3. Tab **Pengaturan**:
    - Isi **Nomor WhatsApp** cafe (contoh `081234567890`), lalu klik Simpan.
    - **Upload gambar QRIS** statis cafe, lalu scan dari HP untuk memastikan masih terbaca.
@@ -165,9 +168,11 @@ Tanpa langkah ini, pesanan, menu, dan stok tidak bisa disimpan. Pesan yang muncu
 
 ## 11. Cara kerja fitur 4–6 (ringkas)
 
+- **Pengunjung tanpa login:** jendela Cek Keramaian hanya untuk melihat keramaian, memesan, dan memberi ulasan. Daftarkan cafe, ubah jumlah pengunjung, dan hapus cafe dipindah ke jendela **Kasir** (wajib login). Data dan aturan Firestore tidak berubah.
+
 - **Satu label utama:** urutan sumbernya: **status manual pemilik** → **kamera** (data kurang dari 3 menit) → **pesanan aktif** (Kasir memperbarui kurang dari 3 menit lalu) → **jumlah orang dari barista**.
 - **Pembaruan otomatis ≤ 1 menit:** HP kamera dan jendela Kasir mengirim ulang data paling lambat tiap ±1 menit walau angkanya tidak berubah; halaman pengunjung menerima perubahan langsung dan mengecek ulang tiap 30 detik.
-- **Jumlah pengunjung otomatis:** HP kamera mengisi sendiri angka "… orang dari … kursi" (total semua area kamera yang aktif) dan mencatat riwayat per jam tiap 15 menit. Tombol **Perbarui jumlah** tetap bisa dipakai untuk koreksi; angka koreksi bertahan sampai kiriman kamera berikutnya. Tombol filter (Sepi, Sedang, Ramai, Penuh, Data lama) dan urutan kartu ikut label ini.
+- **Jumlah pengunjung otomatis:** HP kamera mengisi sendiri angka "… orang dari … kursi" (total semua area kamera yang aktif) dan mencatat riwayat per jam tiap 15 menit. Tombol **Perbarui jumlah pengunjung** (Kasir → Pengaturan → Data cafe) tetap bisa dipakai untuk koreksi; angka koreksi bertahan sampai kiriman kamera berikutnya. Tombol filter (Sepi, Sedang, Ramai, Penuh, Data lama) dan urutan kartu ikut label ini.
 - **Keramaian otomatis:** pesanan aktif (Baru/Diproses, maks. 4 jam terakhir) × 2 orang dibandingkan kapasitas kursi. Di bawah 40% Sepi (hijau), di bawah 70% Sedang (kuning), di bawah 90% Ramai (oranye), selebihnya Penuh (merah). Dihitung jendela Kasir setiap ada perubahan pesanan dan tiap 30 detik (dikirim ulang paling lambat tiap ±1 menit). Angka 2 orang per pesanan bisa diubah di `js/crowd.js` (`PEOPLE_PER_ORDER`).
 - **Mode Kamera:** HP mendeteksi orang memakai TensorFlow.js (model COCO-SSD) yang berjalan di HP itu sendiri. **Gambar tidak dikirim atau disimpan**; yang dikirim hanya jumlah orang per area. Beberapa HP (mis. Indoor & Outdoor) dijumlahkan. Hasilnya perkiraan: orang yang tertutup, membelakangi kamera, atau di area gelap bisa tidak terhitung. Pasang pemberitahuan di cafe bahwa ada kamera penghitung pengunjung.
 - **Rating:** 1 pesanan selesai = 1 ulasan (dijaga aturan Firestore). Pemilik bisa menghapus ulasan yang tidak pantas di tab Riwayat.

@@ -1,6 +1,7 @@
-import { $, esc } from "./utils.js";
+import { $, esc, ago } from "./utils.js";
 import { kasirSession, authError } from "./auth.js";
-import { dbReady, subscribeCafes } from "./cafes.js";
+import { dbReady, subscribeCafes, addCafe, updateCount, removeCafe, MAX_CAFES } from "./cafes.js";
+import { kasirDb } from "./firebase.js";
 import { MAX_CUSTOM_CATEGORIES, GROUP_NAMES, CATEGORY_GROUPS, catOf, customEntries, customRaw, categoryGroups, rupiah, menuStatus, priceOf, priceHtml, badgeHtml,
   subscribeMenu, saveMenu, deleteMenu, addCategory, removeCategory } from "./menu.js";
 import { compressImage, safeImg, sizeKb } from "./image.js";
@@ -26,7 +27,7 @@ const store = { get: (k) => { try { return localStorage.getItem(k); } catch (_) 
 let user = null, allCafes = [], selectedId = store.get(LAST_KEY), picking = false;
 let cafe = null, menu = [], catFilter = "Semua";
 let userKnown = false, cafesKnown = false, menuLoaded = false, menuUnsub = null, menuFor = null, loadError = false;
-let editing = null, photo = null, delArmed = false, authMode = "login";
+let editing = null, photo = null, delArmed = false, authMode = "login", pendingCafe = null;
 
 const NEW_CAT = "__baru__";
 const TAG = { ok: "Tersedia", off: "Nonaktif", habis: "HABIS" };
@@ -71,8 +72,10 @@ function updateView() {
   const mine = myCafes();
   if (!mine.length) {
     setHead("CAFELLE", "Kasir", "");
-    return gate(`<p>Akun ini belum punya cafe. Daftarkan cafe dulu di jendela Cek Keramaian.</p><p><a class="btn sm" href="#keramaian">Ke Cek Keramaian</a></p>`);
+    return gate(`<p>Akun ini belum punya cafe. Daftarkan cafe Anda dulu.</p><p><button class="btn sm" type="button" data-addcafe>+ Daftarkan cafe</button></p>`);
   }
+  if (pendingCafe && !mine.some((c) => c.id === pendingCafe)) return gate("<p>Menyiapkan cafe baru…</p>");
+  pendingCafe = null;
   const chosen = mine.find((c) => c.id === selectedId);
   if (!chosen || picking) {
     if (!picking && mine.length === 1) return selectCafe(mine[0].id);
@@ -89,6 +92,7 @@ function updateView() {
   $("switchCafe").hidden = mine.length < 2;
   show("kApp");
   renderMenu();
+  renderCafeInfo();
 }
 
 $("pickList").addEventListener("click", (e) => { const b = e.target.closest("[data-pick]"); if (b) selectCafe(b.dataset.pick); });
@@ -98,6 +102,65 @@ document.addEventListener("click", (e) => {
   const a = e.target.closest("[data-kasir]");
   if (a) { selectedId = a.dataset.kasir; picking = false; store.set(LAST_KEY, selectedId); update(); }
 });
+
+/* ---------- Data cafe: daftarkan, perbarui jumlah, hapus (dipindah dari jendela pengunjung) ---------- */
+function renderCafeInfo() {
+  if (!cafe) return;
+  $("cafeInfo").innerHTML = `Saat ini <b>${cafe.count}</b> dari ${cafe.capacity} kursi` + (cafe.updatedAt ? ` · diperbarui ${esc(ago(cafe.updatedAt))}` : "");
+}
+document.addEventListener("click", (e) => { if (e.target.closest("[data-addcafe]")) openAdd(); });
+function openAdd() {
+  if (!user) return;
+  ["aName", "aAddr"].forEach((i) => ($(i).value = "")); $("aCap").value = 30;
+  const owned = myCafes().length;
+  $("addMsg").textContent = owned >= MAX_CAFES ? "Akun ini sudah punya " + owned + " cafe. Satu akun maksimal " + MAX_CAFES + " cafe." : "";
+  $("addSave").disabled = owned >= MAX_CAFES;
+  $("addDlg").showModal();
+}
+$("addCancel").onclick = () => $("addDlg").close();
+$("addSave").onclick = async () => {
+  const name = $("aName").value.trim(), address = $("aAddr").value.trim(), capacity = parseInt($("aCap").value, 10);
+  if (!dbReady || !user) return;
+  if (!name || !address) { $("addMsg").textContent = "Isi nama dan alamat cafe."; return; }
+  if (!(capacity > 0 && capacity <= 1000)) { $("addMsg").textContent = "Kapasitas harus antara 1 dan 1000."; return; }
+  $("addSave").disabled = true;
+  try {
+    const id = await addCafe({ name, address, capacity }, user.uid, myCafes().length, kasirDb);
+    $("addDlg").close();
+    pendingCafe = id; selectedId = id; picking = false; store.set(LAST_KEY, id); update();   // langsung buka kasir cafe baru
+  } catch (err) { $("addMsg").textContent = err.code === "cafe-limit" ? "Satu akun maksimal punya " + MAX_CAFES + " cafe." : saveError(err); }
+  finally { $("addSave").disabled = myCafes().length >= MAX_CAFES; }
+};
+
+let updArmed = false, updCafe = null;
+const updNum = () => { const v = parseInt($("updNum").value, 10); return isNaN(v) || v < 0 ? 0 : v; };
+function resetUpdDelete() { updArmed = false; $("updDelete").textContent = "Hapus cafe"; $("updDelete").classList.remove("armed"); }
+$("cafeUpd").onclick = () => {
+  if (!cafe) return;
+  updCafe = cafe;
+  $("updName").textContent = cafe.name; $("updCap").textContent = "Kapasitas " + cafe.capacity + " kursi";
+  $("updNum").value = cafe.count; $("updMsg").textContent = ""; resetUpdDelete(); $("updDlg").showModal();
+};
+$("minus").onclick = () => { $("updNum").value = Math.max(0, updNum() - 1); };
+$("plus").onclick = () => { $("updNum").value = updNum() + 1; };
+$("updCancel").onclick = () => $("updDlg").close();
+$("updSave").onclick = async () => {
+  if (!updCafe || !dbReady) return;
+  $("updSave").disabled = true;
+  try { await updateCount(updCafe, updNum(), kasirDb); $("updDlg").close(); }
+  catch (err) { $("updMsg").textContent = saveError(err); }
+  finally { $("updSave").disabled = false; }
+};
+$("updDelete").onclick = async function () {
+  if (!updCafe || !dbReady) return;
+  if (!updArmed) { updArmed = true; this.textContent = "Yakin hapus? Klik lagi"; this.classList.add("armed"); return; }
+  try {
+    await removeCafe(updCafe.id, user && user.uid, kasirDb);
+    $("updDlg").close();
+    if (selectedId === updCafe.id) { selectedId = null; picking = true; }
+    update();
+  } catch (err) { $("updMsg").textContent = saveError(err); resetUpdDelete(); }
+};
 
 /* ---------- Masuk / daftar / keluar (sesi Kasir) ---------- */
 function setMode(m) {
