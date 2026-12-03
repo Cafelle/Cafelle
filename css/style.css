@@ -350,3 +350,116 @@ em.disc{font-style:normal;font-size:.72rem;font-weight:700;color:var(--ramai);ba
 .paid span{font-size:.86rem;font-weight:600}
 @keyframes pop{from{transform:scale(.92);opacity:0}to{transform:none;opacity:1}}
 @media (prefers-reduced-motion:reduce){.paid{animation:none}}
+
+/* ===== Fitur 4: keramaian otomatis ===== */
+.crowd{display:inline-flex;align-items:center;gap:6px;padding:4px 11px;border-radius:999px;font:700 .76rem/1.4 Manrope,sans-serif;white-space:nowrap}
+.crowd::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+.crowd small{font-weight:600;opacity:.85}
+.crowd.sepi{background:#D6EDD3;color:#256B3F}
+.crowd.sedang{background:#F8EBC0;color:#7A5200}
+.crowd.ramai{background:#FBDDBF;color:#A04E07}
+.crowd.penuh{background:#F6D0CB;color:#A3271B}
+.crowd.lama{background:var(--solid);color:var(--mute);border:1px solid var(--line)}
+.cextra{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-top:-4px}
+.crowdpick{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.crowdpick button{min-height:44px;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--solid);color:var(--ink);font:700 .84rem Manrope,sans-serif;cursor:pointer}
+.crowdpick button[aria-pressed="true"]{background:var(--btn-bg);color:var(--btn-ink);border-color:transparent}
+.crowdpick button[data-crowd="sepi"][aria-pressed="true"]{background:#D6EDD3;color:#256B3F}
+.crowdpick button[data-crowd="sedang"][aria-pressed="true"]{background:#F8EBC0;color:#7A5200}
+.crowdpick button[data-crowd="ramai"][aria-pressed="true"]{background:#FBDDBF;color:#A04E07}
+.crowdpick button[data-crowd="penuh"][aria-pressed="true"]{background:#F6D0CB;color:#A3271B}
+#crowdState .crowd{vertical-align:middle}
+
+/* ===== Fitur 5: rating & ulasan ===== */
+.rating{display:inline-flex;align-items:baseline;gap:5px;font-size:.86rem;white-space:nowrap}
+.rating b{font-weight:700}
+.rating small{color:var(--mute)}
+.rating.none{color:var(--mute);font-size:.8rem}
+.stars{color:#E2A400;letter-spacing:1px}
+.stars i{font-style:normal;color:var(--line)}
+.link.sm{font-size:.8rem;margin:0;padding:6px 0}
+.oinfo{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:0 0 10px}
+.oinfo:empty{display:none}
+.reviews{display:grid;gap:8px;margin:0 0 12px}
+.review{background:var(--solid);border:1px solid var(--line);border-radius:16px;padding:10px 12px}
+.rtop{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+.rtop b{font-size:.88rem}
+.rtop small{color:var(--mute);font-size:.76rem}
+.rtop .btn{margin-left:auto}
+.review p{margin:4px 0 0;font-size:.88rem;line-height:1.5}
+.revbox{background:var(--solid);border-radius:18px;padding:14px;margin:12px 0}
+.revbox h5{margin:0 0 8px;font:400 1.3rem/1.2 "Instrument Serif",Georgia,serif}
+.revbox textarea{width:100%;min-height:80px;margin:8px 0 0;padding:10px 14px;border:1px solid var(--line);border-radius:14px;background:var(--bg2);color:var(--ink);font:inherit;resize:vertical}
+.revbox.done{background:var(--sepi-bg)}
+.revbox .msg{margin:6px 0 0}
+.starpick{display:flex;gap:4px}
+.starpick button{width:48px;height:48px;border:0;border-radius:12px;background:var(--bg2);color:var(--line);font-size:1.8rem;line-height:1;cursor:pointer}
+.starpick button[aria-pressed="true"]{color:#E2A400;background:#FFF4D1}
+.ochip.rate{background:#FFF4D1;color:#7A5200;border-color:transparent}
+.hreviews{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:2px 16px 14px;margin:0 0 14px;display:grid;gap:8px}
+.hreviews .msub{justify-content:space-between}
+
+/* ===== Fitur 6: galeri & sampul ===== */
+.card .cover{display:block;width:calc(100% + 24px);margin:-14px -12px 0;padding:0;border:0;border-radius:22px;overflow:hidden;aspect-ratio:16/9;background:var(--bg2);cursor:pointer}
+.card .cover img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .3s}
+.card .cover:hover img{transform:scale(1.03)}
+.gallery{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -18px 10px;padding:2px 18px 6px;scrollbar-width:none}
+.gallery::-webkit-scrollbar{display:none}
+.gthumb{position:relative;flex:none;width:132px;aspect-ratio:4/3;padding:0;border:0;border-radius:14px;overflow:hidden;scroll-snap-align:start;cursor:pointer;background:var(--solid)}
+.gthumb img{width:100%;height:100%;object-fit:cover;display:block}
+.gthumb span{position:absolute;left:6px;bottom:6px;padding:1px 8px;border-radius:999px;background:rgba(36,52,42,.72);color:#fff;font:700 .68rem/1.6 Manrope,sans-serif}
+.photo-dlg{width:min(900px,96vw);padding:14px;background:#1E2620;color:#F6EEDC}
+.photo-dlg img{display:block;width:100%;max-height:70vh;object-fit:contain;border-radius:14px;background:#000}
+.photo-dlg p{margin:10px 2px 0;font-size:.9rem}
+.photo-dlg .row{margin-top:12px}
+.galform{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
+.galform select,.galform input{min-height:46px;padding:10px 14px;border:1px solid var(--line);border-radius:16px;background:var(--solid);color:var(--ink);font:inherit}
+.galform input{flex:1 1 180px;width:auto}
+.galform label.btn{margin:0}
+.galgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:12px}
+.galitem{background:var(--solid);border:1px solid var(--line);border-radius:16px;overflow:hidden;display:grid}
+.galitem.is-cover{border-color:var(--t1);box-shadow:0 0 0 2px var(--sepi-bg)}
+.galitem img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}
+.galitem .gk{padding:6px 10px 0;font:700 .74rem Manrope,sans-serif;color:var(--t1)}
+.galitem small{padding:0 10px;color:var(--mute);font-size:.76rem}
+.gact{display:flex;flex-wrap:wrap;gap:6px;padding:8px 10px 10px}
+.gact .btn{flex:1 1 auto;margin:0}
+@media (max-width:560px){
+  .photo-dlg{width:100%;padding:12px 12px calc(16px + env(safe-area-inset-bottom,0px))}
+  .galgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (prefers-reduced-motion:reduce){.card .cover img{transition:none}}
+.gact .btn{font-size:.78rem;padding:6px 10px;min-height:40px}
+
+/* ===== Satu label utama di kartu cafe ===== */
+.card .badge.lv-sepi{background:#D6EDD3;color:#256B3F}
+.card .badge.lv-sedang{background:#F8EBC0;color:#7A5200}
+.card .badge.lv-ramai{background:#FBDDBF;color:#A04E07}
+.card .badge.lv-penuh{background:#F6D0CB;color:#A3271B}
+.card .badge.lv-lama{background:var(--solid);color:var(--mute)}
+.srcnote{font-size:.78rem;font-weight:600;color:var(--mute)}
+.card .meter.m-sepi i{background:var(--sepi-fill)}.card .meter.m-sedang i{background:var(--sedang-fill)}.card .meter.m-ramai i{background:var(--ramai-fill)}
+.card.stale .meter i{background:var(--mute)}
+
+/* ===== Mode Kamera ===== */
+.camform{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.camform label{margin:0;font-size:.8rem}
+.camform input,.camform select{margin-top:4px;width:100%;min-height:44px;padding:9px 12px;border:1px solid var(--line);border-radius:14px;background:var(--solid);color:var(--ink);font:inherit;font-weight:400}
+.camform input:disabled{opacity:.6}
+.cambtns{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+.inline-check{display:inline-flex;align-items:center;gap:8px;margin:0;font-weight:600;font-size:.84rem;cursor:pointer}
+.inline-check input{width:20px;height:20px;min-height:0;padding:0;accent-color:#56AE6B}
+.camview{position:relative;margin-top:12px;border-radius:18px;overflow:hidden;background:#111;aspect-ratio:16/9}
+.camview video,.camview canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.camview.hidden-preview video,.camview.hidden-preview canvas{visibility:hidden}
+.camcount{position:absolute;left:10px;top:10px;padding:4px 12px;border-radius:999px;background:rgba(36,52,42,.85);color:#fff;font:700 1rem/1.5 Manrope,sans-serif}
+.camtest{margin-top:12px}
+.camtest summary{cursor:pointer;font-weight:700;font-size:.86rem;min-height:32px}
+@media (max-width:380px){.camform{grid-template-columns:1fr}}
+
+/* ===== QRIS otomatis (Midtrans) ===== */
+.dnote.sandbox{background:#EAF1FB;color:#24476E;font-size:.84rem}
+.dnote.sandbox a{color:inherit;font-weight:700}
+.dnote.sandbox .addrow{margin-top:8px}
+.dnote.sandbox input{min-height:40px;font-size:.78rem;background:#fff}
+.ometa.autopay{color:var(--info);font-weight:600}

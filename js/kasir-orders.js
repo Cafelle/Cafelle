@@ -1,13 +1,19 @@
 // Fitur 2 (sisi kasir): tab Pesanan, Riwayat, dan Pengaturan (nomor WhatsApp & QRIS).
 import { $, esc } from "./utils.js";
 import { rupiah } from "./menu.js";
-import { compressImage, safeImg, sizeKb } from "./image.js";
+import { compressImage, compressDataUrl, safeImg, sizeKb } from "./image.js";
+import { CROWD, levelFor, countActive, crowdOf, saveCrowd, REFRESH_MS, HEARTBEAT_MS, MANUAL_HOURS, PEOPLE_PER_ORDER, cameraOf, levelForPeople } from "./crowd.js";
+import { attachCamera } from "./camera.js";
+import { PHOTO_KINDS, MAX_PHOTOS, subscribePhotos, addPhoto, deletePhoto, setCover } from "./gallery.js";
+import { ratingSummary, latestReviews, deleteReview, ratingHtml, reviewItemHtml } from "./reviews.js";
+import { kasirDb } from "./firebase.js";
 import { ORDER_STATUS, PAY_STATUS, METHOD, HISTORY_DAYS, orderCode, normalizePhone, computeBest, weekStart, stockMessage,
   subscribeOrders, setOrderStatus, setPayment, setPhone, subscribeQris, saveQris, deleteQris, saveStats } from "./orders.js";
 
 let cafe = null, orders = [], loaded = false, unsub = null, qrUnsub = null, qris = null;
 let tab = "orders", oFilter = "aktif", range = "hari", armed = null, lastNew = null;
 let best = null, lastSaved = "";
+let crowdSaved = "", photos = [], photoUnsub = null, galArmed = null, revs = [], revSum = null, revArmed = null;
 
 // Statistik terlaris otomatis untuk menu kasir (dibaca kasir.js lewat event "cafelle:best").
 export const currentBest = () => best;
@@ -28,19 +34,28 @@ function showTab(t) {
   document.querySelectorAll("#kTabs [data-tab]").forEach((b) => b.setAttribute("aria-selected", b.dataset.tab === t));
   render();
 }
-$("kTabs").addEventListener("click", (e) => { const b = e.target.closest("[data-tab]"); if (b) showTab(b.dataset.tab); });
+$("kTabs").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-tab]"); if (!b) return;
+  showTab(b.dataset.tab);
+  if (b.dataset.tab === "history") loadReviews();   // ulasan terbaru setiap tab Riwayat dibuka
+});
 
 /* ---------- Pasang ke cafe yang dipilih ---------- */
 export function attachOrders(c) {
+  attachCamera(c);
   const id = c ? c.id : null;
   if (cafe && cafe.id === id) { cafe = c; renderSettings(); return; }
   if (unsub) { unsub(); unsub = null; }
   if (qrUnsub) { qrUnsub(); qrUnsub = null; }
+  if (photoUnsub) { photoUnsub(); photoUnsub = null; }
+  crowdSaved = ""; photos = []; galArmed = null; revs = []; revSum = null; revArmed = null;
   cafe = c; orders = []; loaded = false; qris = null; armed = null; lastNew = null; best = null; lastSaved = "";
   if (!c) { updateBadges(); return; }
-  unsub = subscribeOrders(id, (d) => { orders = d; loaded = true; notifyNew(); updateBest(); render(); },
+  unsub = subscribeOrders(id, (d) => { orders = d; loaded = true; notifyNew(); updateBest(); updateCrowd(); render(); },
     () => { loaded = true; $("orderList").innerHTML = `<div class="empty"><p>Pesanan tidak bisa dimuat. Pastikan aturan Firestore terbaru sudah di-Publish.</p></div>`; });
   qrUnsub = subscribeQris(id, (q) => { qris = q; renderSettings(); });
+  photoUnsub = subscribePhotos(id, (d) => { photos = d; renderGallery(); }, kasirDb);
+  loadReviews();
   $("setPhone").value = c.phone ? "0" + c.phone.slice(2) : "";
   $("setMsg").textContent = ""; $("qrMsg").textContent = "";
   showTab(tab);
@@ -58,6 +73,123 @@ function updateBest() {
 }
 // Ganti hari/minggu saat kasir tetap terbuka: hitung ulang tiap 5 menit.
 setInterval(() => { if (cafe && loaded) updateBest(); }, 5 * 60000);
+
+/* ---------- Fitur 4: keramaian otomatis ---------- */
+function crowdNext(manual, until) {
+  const now = Date.now(), active = countActive(orders, now);
+  return { level: levelFor(active, cafe.capacity), active, manual: manual || null, until: manual ? until : null, at: now };
+}
+// Simpan bila hasil berubah, atau sebagai "detak" tiap 1 menit agar pelanggan tahu datanya masih baru.
+function updateCrowd(force) {
+  if (!cafe || !loaded) return;
+  const cur = cafe.crowd || {}, now = Date.now();
+  const manualOn = cur.manual && cur.until > now;
+  const next = crowdNext(manualOn ? cur.manual : null, manualOn ? cur.until : null);
+  const key = [next.level, next.active, next.manual, next.until].join("|");
+  if (!force && key === crowdSaved && cur.at && now - cur.at < HEARTBEAT_MS) return;
+  crowdSaved = key;
+  saveCrowd(cafe.id, next).catch(() => { crowdSaved = ""; });
+}
+setInterval(() => updateCrowd(), REFRESH_MS);
+
+function renderCrowd() {
+  if (!cafe) return;
+  const s = crowdOf(cafe), active = loaded ? countActive(orders) : 0, auto = levelFor(active, cafe.capacity);
+  const mode = s && s.manual ? s.level : "auto";
+  document.querySelectorAll("#crowdPick [data-crowd]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.crowd === mode));
+  const est = `${active} pesanan aktif ≈ ${active * PEOPLE_PER_ORDER} orang dari ${cafe.capacity} kursi`;
+  const cam = cameraOf(cafe);
+  const camLine = cam ? `<br>Kamera (${cam.areas.map(esc).join(", ")}): <b>${cam.people} orang</b> → <span class="crowd ${levelForPeople(cam.people, cafe.capacity)}">${CROWD[levelForPeople(cam.people, cafe.capacity)]}</span>${s && s.manual ? " (tertutup status manual)" : " · dipakai sebagai label utama"}.` : "";
+  $("crowdState").innerHTML = s && s.manual
+    ? `Sekarang: <span class="crowd ${s.level}">${CROWD[s.level]}</span> diatur pemilik sampai ${new Date(s.until).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })}. Hitungan otomatis: ${CROWD[auto]} (${est}).`
+    : `Dari pesanan: <span class="crowd ${auto}">${CROWD[auto]}</span> · ${est}.`;
+  $("crowdState").innerHTML += camLine;
+}
+$("crowdPick").addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-crowd]"); if (!b || !cafe || !loaded) return;
+  const v = b.dataset.crowd, manual = v === "auto" ? null : v;
+  try {
+    const next = crowdNext(manual, manual ? Date.now() + MANUAL_HOURS * 3600000 : null);
+    crowdSaved = [next.level, next.active, next.manual, next.until].join("|");
+    await saveCrowd(cafe.id, next);
+    say("crowdMsg", manual ? `Status diatur ${CROWD[manual]} selama ${MANUAL_HOURS} jam.` : "Status kembali dihitung otomatis.", true);
+  } catch (err) { say("crowdMsg", errText(err)); }
+});
+
+/* ---------- Fitur 6: galeri foto ---------- */
+function renderGallery() {
+  if (!cafe) return;
+  const coverId = cafe.cover && cafe.cover.id;
+  $("galState").textContent = `${photos.length}/${MAX_PHOTOS} foto. Foto bertanda "Sampul" tampil di kartu daftar cafe.`;
+  $("galGrid").innerHTML = photos.map((p) => `<div class="galitem${p.id === coverId ? " is-cover" : ""}">
+      ${safeImg(p.data) ? `<img src="${p.data}" alt="" loading="lazy">` : ""}
+      <span class="gk">${esc(PHOTO_KINDS[p.kind] || p.kind)}${p.id === coverId ? " · Sampul" : ""}</span>
+      ${p.caption ? `<small>${esc(p.caption)}</small>` : ""}
+      <div class="gact">${p.id === coverId ? "" : `<button class="btn ghost sm" data-gcover="${esc(p.id)}">Jadikan sampul</button>`}
+        <button class="btn danger sm${galArmed === p.id ? " armed" : ""}" data-gdel="${esc(p.id)}">${galArmed === p.id ? "Yakin?" : "Hapus"}</button></div></div>`).join("")
+    || `<p class="meta">Belum ada foto. Upload foto suasana, tempat duduk, atau bagian luar cafe.</p>`;
+}
+$("galFile").onchange = async (e) => {
+  const files = [...(e.target.files || [])]; $("galFile").value = "";
+  if (!files.length || !cafe) return;
+  const room = MAX_PHOTOS - photos.length;
+  if (room <= 0) return say("galMsg", `Maksimal ${MAX_PHOTOS} foto. Hapus foto lama dulu.`);
+  let done = 0;
+  for (const f of files.slice(0, room)) {
+    say("galMsg", `Mengompres & mengunggah foto ${done + 1} dari ${Math.min(files.length, room)}…`, true);
+    try {
+      const data = await compressImage(f, { maxSide: 1280, maxBytes: 250000 });
+      const needCover = !(cafe.cover && cafe.cover.id) && done === 0;
+      const thumb = needCover ? await compressImage(f, { maxSide: 480, maxBytes: 38000 }) : null;
+      await addPhoto(cafe.id, { data, kind: $("galKind").value, caption: $("galCap").value.trim().slice(0, 80) }, thumb, needCover);
+      done++;
+    } catch (err) { return say("galMsg", err && err.code ? errText(err) : "Foto tidak bisa dibaca. Coba foto berformat JPG atau PNG."); }
+  }
+  $("galCap").value = "";
+  say("galMsg", `${done} foto tersimpan${files.length > room ? ` (sisanya tidak diunggah, batas ${MAX_PHOTOS} foto)` : ""}.`, true);
+};
+$("galGrid").addEventListener("click", async (e) => {
+  const c = e.target.closest("[data-gcover]"), d = e.target.closest("[data-gdel]");
+  try {
+    if (c) {
+      const p = photos.find((x) => x.id === c.dataset.gcover); if (!p) return;
+      c.disabled = true; await setCover(cafe.id, p.id, await compressDataUrl(p.data, { maxSide: 480, maxBytes: 38000 }));
+      say("galMsg", "Sampul diganti.", true);
+    } else if (d) {
+      const id = d.dataset.gdel;
+      if (galArmed !== id) { galArmed = id; return renderGallery(); }
+      galArmed = null; d.disabled = true;
+      await deletePhoto(cafe.id, id);
+      if (cafe.cover && cafe.cover.id === id) {           // sampul ikut pindah ke foto lain
+        const next = photos.find((x) => x.id !== id);
+        await setCover(cafe.id, next ? next.id : null, next ? await compressDataUrl(next.data, { maxSide: 480, maxBytes: 38000 }) : null);
+      }
+      say("galMsg", "Foto dihapus.", true);
+    }
+  } catch (err) { say("galMsg", errText(err)); renderGallery(); }
+});
+
+/* ---------- Fitur 5: ulasan pelanggan (di tab Riwayat) ---------- */
+async function loadReviews() {
+  if (!cafe) return;
+  const id = cafe.id;
+  const [sum, list] = await Promise.all([ratingSummary(id, kasirDb), latestReviews(id, 30, kasirDb)]);
+  if (!cafe || cafe.id !== id) return;
+  revSum = sum; revs = list; renderReviews();
+}
+function renderReviews() {
+  $("hReviews").innerHTML = `<h3 class="msub">Ulasan pelanggan <button class="link sm" type="button" id="revReload">Muat ulang</button></h3>
+    ${revSum && revSum.n ? `<p>${ratingHtml(revSum)}</p>` : `<p class="meta">Belum ada ulasan. Pelanggan bisa memberi ulasan setelah pesanannya berstatus Selesai.</p>`}
+    ${revs.map((r) => reviewItemHtml(r, `<button class="btn danger sm${revArmed === r.id ? " armed" : ""}" data-rdel="${esc(r.id)}">${revArmed === r.id ? "Yakin hapus?" : "Hapus"}</button>`)).join("")}`;
+}
+$("hReviews").addEventListener("click", async (e) => {
+  if (e.target.closest("#revReload")) return loadReviews();
+  const b = e.target.closest("[data-rdel]"); if (!b) return;
+  if (revArmed !== b.dataset.rdel) { revArmed = b.dataset.rdel; return renderReviews(); }
+  revArmed = null; b.disabled = true;
+  try { await deleteReview(cafe.id, b.dataset.rdel); await loadReviews(); window.dispatchEvent(new CustomEvent("cafelle:review")); }
+  catch (err) { b.disabled = false; }
+});
 
 function notifyNew() {
   const ids = orders.filter((o) => o.status === "baru").map((o) => o.id);
@@ -92,6 +224,7 @@ function orderCard(o) {
   if (o.status === "baru") act.push(`<button class="btn sm" data-status="diproses" data-id="${esc(o.id)}">Terima & proses</button>`);
   if (o.status === "diproses") act.push(`<button class="btn sm" data-status="selesai" data-id="${esc(o.id)}">Selesai</button>`);
   const pay = o.status === "dibatalkan" ? "" : o.payment === "berhasil" ? "" :
+    o.method === "midtrans" && o.payment === "menunggu" ? `<p class="ometa autopay">Menunggu pembayaran QRIS otomatis. Status lunas akan berubah sendiri.</p>` :
     `<div class="opay">${o.payment === "menunggu" ? `<button class="btn ghost sm" data-pay="gagal" data-id="${esc(o.id)}">Gagal</button>` : ""}
       <button class="btn ghost sm" data-pay="berhasil" data-id="${esc(o.id)}">Tandai lunas</button></div>`;
   return `<article class="ocard st-${esc(o.status)}">
@@ -140,6 +273,7 @@ function alertIn(b, text) {
 /* ---------- Riwayat transaksi ---------- */
 const RANGES = { hari: ["Hari ini", () => startOfDay()], minggu: ["Minggu ini", () => weekStart()], bulan: [HISTORY_DAYS + " hari", () => Date.now() - HISTORY_DAYS * 86400000] };
 function renderHistory() {
+  renderReviews();
   $("hRange").innerHTML = Object.entries(RANGES).map(([k, [t]]) => `<button class="chip" data-range="${k}" aria-pressed="${range === k}">${t}</button>`).join("");
   if (!loaded) { $("hList").innerHTML = `<div class="empty"><p>Memuat riwayat…</p></div>`; $("hStats").innerHTML = ""; return; }
   const since = RANGES[range][1]();
@@ -166,6 +300,7 @@ $("hRange").addEventListener("click", (e) => { const b = e.target.closest("[data
 /* ---------- Pengaturan pembayaran ---------- */
 function renderSettings() {
   if (!cafe) return;
+  renderCrowd(); renderGallery();
   const ok = safeImg(qris);
   $("qrPrev").hidden = !ok; if (ok) $("qrPrev").src = qris; else $("qrPrev").removeAttribute("src");
   $("qrDel").hidden = !ok;

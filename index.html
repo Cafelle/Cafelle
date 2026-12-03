@@ -97,10 +97,66 @@
       <div class="cats" id="hRange"></div>
       <div class="stats" id="hStats"></div>
       <div id="hTop"></div>
+      <div id="hReviews" class="hreviews"></div>
       <div id="hList"></div>
     </section>
 
     <section id="tabSettings" hidden>
+      <div class="panel setting">
+        <h3 class="panel-title">Status keramaian</h3>
+        <p class="meta" id="crowdState"></p>
+        <div class="crowdpick" id="crowdPick" role="group" aria-label="Atur status keramaian">
+          <button type="button" data-crowd="auto">Otomatis</button>
+          <button type="button" data-crowd="sepi">Sepi</button>
+          <button type="button" data-crowd="sedang">Sedang</button>
+          <button type="button" data-crowd="ramai">Ramai</button>
+          <button type="button" data-crowd="penuh">Penuh</button>
+        </div>
+        <p class="msg" id="crowdMsg"></p>
+        <p class="meta">Otomatis = dihitung dari pesanan aktif (Baru/Diproses), 1 pesanan ≈ 2 orang, dibanding kapasitas kursi. Diperbarui tiap 1 menit selama jendela Kasir terbuka. Status manual berlaku 4 jam.</p>
+      </div>
+      <div class="panel setting" id="camPanel">
+        <h3 class="panel-title">Mode Kamera (penghitung pengunjung)</h3>
+        <p class="meta">Pasang HP di sudut tinggi yang melihat seluruh area duduk, sambungkan ke charger, lalu tekan <b>Mulai kamera</b>. Gambar hanya diolah di HP ini dan <b>tidak dikirim atau disimpan</b>. Yang dikirim hanya jumlah orang, yang otomatis mengisi jumlah pengunjung cafe (paling lambat tiap 1 menit).</p>
+        <div class="camform">
+          <label for="camArea">Nama area<input id="camArea" maxlength="20" value="Indoor"></label>
+          <label for="camEvery">Hitung setiap<select id="camEvery"><option value="15">15 detik</option><option value="30" selected>30 detik</option><option value="60">60 detik</option></select></label>
+          <label for="camFacing">Kamera<select id="camFacing"><option value="environment">Belakang</option><option value="user">Depan</option></select></label>
+          <label for="camModel">Pendeteksi<select id="camModel"><option value="lite_mobilenet_v2">Ringan (lebih cepat)</option><option value="mobilenet_v2">Lebih akurat (lebih berat)</option></select></label>
+        </div>
+        <div class="cambtns">
+          <button class="btn" id="camStart" type="button">Mulai kamera</button>
+          <button class="btn ghost" id="camStop" type="button" hidden>Berhenti</button>
+          <label class="inline-check"><input type="checkbox" id="camHide"> Sembunyikan pratinjau</label>
+        </div>
+        <div class="camview" id="camView" hidden>
+          <video id="camVideo" playsinline muted></video>
+          <canvas id="camCanvas"></canvas>
+          <div class="camcount" id="camCount">–</div>
+        </div>
+        <p class="msg" id="camMsg"></p>
+        <details class="camtest">
+          <summary>Uji tanpa kamera</summary>
+          <p class="meta">Kirim jumlah orang secara manual sebagai data kamera area ini, untuk mencoba label di kartu cafe.</p>
+          <div class="addrow"><input id="camTestNum" type="number" inputmode="numeric" min="0" max="500" value="10" aria-label="Jumlah orang uji"><button class="btn ghost" id="camTestSend" type="button">Kirim</button></div>
+        </details>
+      </div>
+      <div class="panel setting">
+        <h3 class="panel-title">Galeri foto cafe</h3>
+        <p class="meta" id="galState"></p>
+        <div class="galform">
+          <select id="galKind" aria-label="Jenis foto">
+            <option value="suasana">Suasana</option>
+            <option value="tempat duduk">Tempat duduk</option>
+            <option value="eksterior">Eksterior</option>
+          </select>
+          <input id="galCap" maxlength="80" placeholder="Keterangan (opsional)" aria-label="Keterangan foto">
+          <label class="btn sm" for="galFile">Upload foto</label>
+          <input id="galFile" type="file" accept="image/*" multiple hidden>
+        </div>
+        <p class="msg" id="galMsg"></p>
+        <div class="galgrid" id="galGrid"></div>
+      </div>
       <div class="panel setting">
         <h3 class="panel-title">Nomor WhatsApp cafe</h3>
         <p class="meta" id="waState"></p>
@@ -272,6 +328,9 @@
     <button class="iconbtn" id="oClose" type="button" aria-label="Tutup">×</button>
   </div>
   <section id="oStepMenu">
+    <div class="oinfo" id="oInfo"></div>
+    <div class="gallery" id="oGallery" hidden></div>
+    <div class="reviews" id="oReviews" hidden></div>
     <div class="cats" id="oCats"></div>
     <p class="msg" id="oMenuMsg"></p>
     <div id="oMenu"></div>
@@ -292,6 +351,16 @@
     <div id="oDone"></div>
   </section>
   <div class="obar" id="oBar"><button class="btn wide" id="oNext" type="button">Lihat keranjang</button></div>
+</dialog>
+
+<dialog id="photoDlg" class="photo-dlg" aria-label="Foto cafe">
+  <img id="pvImg" alt="">
+  <p id="pvCap"></p>
+  <div class="row">
+    <button class="btn ghost" id="pvPrev" type="button" aria-label="Foto sebelumnya">‹ Sebelumnya</button>
+    <button class="btn ghost" id="pvNext" type="button" aria-label="Foto berikutnya">Berikutnya ›</button>
+    <button class="btn" id="pvClose" type="button">Tutup</button>
+  </div>
 </dialog>
 
 <nav class="appnav" aria-label="Pilih jendela">

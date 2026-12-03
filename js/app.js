@@ -1,10 +1,12 @@
-import { $, LABEL, status, isStale, validFilter, matchesFilter } from "./utils.js";
+import { $, validFilter, matchesFilter, mainState, STATE_ORDER } from "./utils.js";
 import { chipsHtml, authBarHtml, cardHtml } from "./views.js";
 import { authReady, watchUser, login, register, logout, authError } from "./auth.js";
 import { dbReady, subscribeCafes, addCafe, updateCount, removeCafe, loadHistory, saveError, MAX_CAFES } from "./cafes.js";
+import { loadRatings } from "./reviews.js";
 
 let cafes = [], user = null, filter = "semua", cur = null, delArmed = false, authMode = "login";
 const openMaps = new Set(), openHist = new Set(), hist = {};
+let ratings = {}, ratingKey = "";
 
 function render() {
   filter = validFilter(cafes, filter);
@@ -13,9 +15,9 @@ function render() {
   const q = $("q").value.trim().toLowerCase();
   const list = cafes
     .filter((c) => matchesFilter(c, filter) && (!q || (c.name + " " + c.address).toLowerCase().includes(q)))
-    .sort((a, b) => (isStale(a) - isStale(b)) || (a.count / a.capacity - b.count / b.capacity));
+    .sort((a, b) => (STATE_ORDER[mainState(a).key] - STATE_ORDER[mainState(b).key]) || (a.count / a.capacity - b.count / b.capacity));
   $("grid").innerHTML = list.length
-    ? list.map((c) => cardHtml(c, { owner: !!user && c.ownerUid === user.uid, showMap: openMaps.has(c.id), showHist: openHist.has(c.id), rows: hist[c.id] })).join("")
+    ? list.map((c) => cardHtml(c, { owner: !!user && c.ownerUid === user.uid, showMap: openMaps.has(c.id), showHist: openHist.has(c.id), rows: hist[c.id], rating: ratings[c.id] })).join("")
     : `<div class="empty"><img src="img/empty.svg" alt="" width="190" height="143"><p>${cafes.length ? "Tidak ada cafe yang cocok. Coba ubah pencarian atau filter." : "Belum ada cafe. Barista bisa masuk lalu klik “Daftarkan cafe”."}</p></div>`;
 }
 async function showHistory(id) {
@@ -44,8 +46,9 @@ $("grid").addEventListener("click", async (e) => {
 
 async function share(c) {
   if (!c) return;
-  const text = isStale(c) ? `Cek kondisi ${c.name} di CAFELLE:`
-    : `${c.name} lagi ${c.count >= c.capacity ? "penuh" : LABEL[status(c)].toLowerCase()} (${c.count} dari ${c.capacity} kursi). Lihat di CAFELLE:`;
+  const st = mainState(c);
+  const text = st.key === "lama" ? `Cek kondisi ${c.name} di CAFELLE:`
+    : `${c.name} lagi ${st.label.toLowerCase()} (${st.from === "kamera" ? st.camera.people + " orang terdeteksi" : st.crowd ? (st.from === "pemilik" ? "info dari pemilik" : st.crowd.active + " pesanan aktif") : c.count + " dari " + c.capacity + " kursi"}). Lihat di CAFELLE:`;
   const url = location.origin + location.pathname;
   if (navigator.share) { try { await navigator.share({ title: "CAFELLE", text, url }); } catch (_) {} }
   else window.open("https://wa.me/?text=" + encodeURIComponent(text + " " + url), "_blank", "noopener");
@@ -120,9 +123,20 @@ $("authBar").addEventListener("click", (e) => {
 
 if (!dbReady) $("setup").hidden = false;
 watchUser((u) => { user = u; render(); });
+// Rating rata-rata tiap cafe (Fitur 5): dimuat saat daftar cafe berubah dan tiap 5 menit.
+async function refreshRatings(force) {
+  const key = cafes.map((c) => c.id).sort().join(",");
+  if (!force && key === ratingKey) return;
+  ratingKey = key;
+  ratings = await loadRatings(cafes.map((c) => c.id));
+  render();
+}
+setInterval(() => refreshRatings(true), 5 * 60000);
+window.addEventListener("cafelle:review", () => refreshRatings(true));
+
 subscribeCafes(
-  (data) => { cafes = data; render(); },
+  (data) => { cafes = data; render(); refreshRatings(false); },
   () => { $("grid").innerHTML = `<div class="empty">Data tidak bisa dimuat. Periksa konfigurasi dan aturan Firestore.</div>`; }
 );
 render();
-setInterval(render, 60000);
+setInterval(render, 30000);   // cek ulang data basi & "x menit lalu" tiap 30 detik

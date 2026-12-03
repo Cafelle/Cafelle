@@ -3,6 +3,10 @@ import { $, esc } from "./utils.js";
 import { dbReady, subscribeCafes } from "./cafes.js";
 import { categoryGroups, catOf, rupiah, menuStatus, priceOf, priceHtml, badgeHtml } from "./menu.js";
 import { safeImg } from "./image.js";
+import { mainState, sourceText } from "./utils.js";
+import { ratingSummary, latestReviews, getReview, addReview, ratingHtml, reviewItemHtml, starsHtml } from "./reviews.js";
+import { subscribePhotos, PHOTO_KINDS } from "./gallery.js";
+import { autoPayEnabled, requestQris } from "./payment.js";
 import { ORDER_STATUS, PAY_STATUS, METHOD, orderCode, subscribePublicMenu, getQris, createOrder, watchOrder,
   subscribePublicStats, bestBadges, stockMessage } from "./orders.js";
 
@@ -18,6 +22,11 @@ const ss = {
 
 let cafes = [], cafe = null, menu = [], menuLoaded = false, menuUnsub = null, qris = null, stats = null, statsUnsub = null;
 const BEST = "Best Seller", MAX_LINES = 15;
+// Halaman cafe: galeri foto (Fitur 6) & ulasan (Fitur 5)
+let photos = [], photosUnsub = null, rating = null, reviews = [], showReviews = false, pvIndex = 0;
+const reviewed = {}, REVIEWED_KEY = "cafelle:sudah-ulas";
+let rvStars = 0, rvText = "", rvSending = false;
+const isReviewed = (id) => ls.get(REVIEWED_KEY, []).includes(id);
 const autoOf = (m) => bestBadges(stats)[m.id] || [];
 const isBest = (m) => !!m.bestSeller || autoOf(m).length > 0;
 let step = "menu", cat = "Semua", method = null, sending = false;
@@ -61,18 +70,42 @@ function openOrder(cafeId) {
   getQris(cafe.id).then((q) => { qris = q; if (step === "cart") render(); });
   if (statsUnsub) statsUnsub();
   stats = null; statsUnsub = subscribePublicStats(cafe.id, (d) => { stats = d; if (step === "menu") render(); });
+  loadCafeInfo(cafe.id);
   render();
   $("orderDlg").showModal();
 }
+function loadCafeInfo(id) {
+  if (photosUnsub) photosUnsub();
+  photos = []; rating = null; reviews = []; showReviews = false;
+  photosUnsub = subscribePhotos(id, (d) => { photos = d; if (step === "menu") renderInfo(); });
+  ratingSummary(id).then((r) => { rating = r; if (step === "menu") renderInfo(); });
+  latestReviews(id, 20).then((r) => { reviews = r; if (step === "menu") renderInfo(); });
+}
+function stopPhotos() { if (photosUnsub) { photosUnsub(); photosUnsub = null; } }
+
+// Info cafe di atas menu: keramaian, rating, galeri, ulasan
+function renderInfo() {
+  if (!cafe) return;
+  const r = rating && rating.n ? ratingHtml(rating) : `<span class="rating none">Belum ada ulasan</span>`;
+  const st = mainState(cafe);
+  const how = sourceText(st, cafe);
+  $("oInfo").innerHTML = `<span class="crowd ${st.key}">${esc(st.label)}${how ? ` <small>· ${esc(how)}</small>` : ""}</span>${r}${reviews.length
+    ? `<button class="link sm" type="button" id="oRevToggle">${showReviews ? "Tutup ulasan" : "Lihat ulasan"}</button>` : ""}`;
+  $("oGallery").hidden = !photos.length;
+  $("oGallery").innerHTML = photos.map((p, i) => safeImg(p.data)
+    ? `<button class="gthumb" type="button" data-photo="${i}"><img src="${p.data}" alt="${esc(p.caption || PHOTO_KINDS[p.kind] || "Foto cafe")}" loading="lazy"><span>${esc(PHOTO_KINDS[p.kind] || "")}</span></button>` : "").join("");
+  $("oReviews").hidden = !showReviews;
+  $("oReviews").innerHTML = showReviews ? reviews.map((x) => reviewItemHtml(x)).join("") : "";
+}
 function closeOrder() {
   if (menuUnsub) { menuUnsub(); menuUnsub = null; }
-  stopStats(); stopDone();
+  stopStats(); stopDone(); stopPhotos();
   if ($("orderDlg").open) $("orderDlg").close();
 }
 function stopStats() { if (statsUnsub) { statsUnsub(); statsUnsub = null; } }
 function stopDone() { if (doneUnsub) { doneUnsub(); doneUnsub = null; } doneOrder = null; }
 $("oClose").onclick = closeOrder;
-$("orderDlg").addEventListener("close", () => { if (menuUnsub) { menuUnsub(); menuUnsub = null; } stopStats(); stopDone(); });
+$("orderDlg").addEventListener("close", () => { if (menuUnsub) { menuUnsub(); menuUnsub = null; } stopStats(); stopDone(); stopPhotos(); });
 
 /* ---------- Render ---------- */
 let shownStep = null;
@@ -81,7 +114,7 @@ function render() {
   $("oStepMenu").hidden = step !== "menu";
   $("oStepCart").hidden = step !== "cart";
   $("oStepDone").hidden = step !== "done";
-  if (step === "menu") renderMenu();
+  if (step === "menu") { renderInfo(); renderMenu(); }
   if (step === "cart") renderCart();
   if (step === "done") renderDone();
   renderBar();
@@ -140,16 +173,18 @@ function renderCart() {
       <div class="cinfo"><b>${esc(m.name)}</b><span>${priceHtml(m)} × ${qty}</span></div>
       <div class="cright"><b>${rupiah(priceOf(m) * qty)}</b>${qtyCtl(m, qty)}</div></div>`).join("")
     + `<div class="ctotal"><span>Total</span><b>${rupiah(cartTotal())}</b></div>`;
-  const hasQris = !!qris, hasWa = !!cafe.phone;
+  const hasQris = !!qris, hasWa = !!cafe.phone, hasAuto = autoPayEnabled();
   if (method === "qris" && !hasQris) method = null;
   if (method === "wa" && !hasWa) method = null;
-  if (!method) method = hasQris ? "qris" : hasWa ? "wa" : null;
+  if (method === "midtrans" && !hasAuto) method = null;
+  if (!method) method = hasAuto ? "midtrans" : hasQris ? "qris" : hasWa ? "wa" : null;
   $("oPay").innerHTML = [
-    ["qris", "QRIS", hasQris ? "Scan QR dari cafe, lalu kasir mengonfirmasi pembayaran." : "Cafe ini belum menyediakan QRIS.", hasQris],
+    ...(hasAuto ? [["midtrans", "QRIS otomatis", "Scan & bayar dari aplikasi apa pun. Lunas terdeteksi otomatis, tanpa menunggu kasir.", true]] : []),
+    ["qris", hasAuto ? "QRIS cafe (dikonfirmasi kasir)" : "QRIS", hasQris ? "Scan QR dari cafe, lalu kasir mengonfirmasi pembayaran." : "Cafe ini belum menyediakan QRIS.", hasQris],
     ["wa", "Pesan via WhatsApp", hasWa ? "Kirim pesanan ke WhatsApp cafe, bayar di kasir." : "Cafe ini belum mengisi nomor WhatsApp.", hasWa]
   ].map(([k, t, d, ok]) => `<button type="button" class="payopt" data-pay="${k}" aria-pressed="${method === k}"${ok ? "" : " disabled"}>
       <b>${t}</b><span>${d}</span></button>`).join("");
-  if (!hasQris && !hasWa) $("oMsg").textContent = "Cafe ini belum mengatur metode pembayaran. Silakan pesan langsung di kasir.";
+  if (!hasQris && !hasWa && !hasAuto) $("oMsg").textContent = "Cafe ini belum mengatur metode pembayaran. Silakan pesan langsung di kasir.";
 }
 
 function chip(kind, val) {
@@ -171,12 +206,14 @@ function renderDone() {
   const head = (paid ? `<div class="paid" role="status"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
       <b>Pembayaran berhasil</b><span>${rupiah(o.total)} · ${esc(orderCode(o.id))}</span></div>` : "")
     + `<div class="dhead"><p class="eyebrow">Pesanan ${esc(orderCode(o.id))}</p>
-    <h4>${o.status === "dibatalkan" ? "Pesanan dibatalkan" : paid ? (o.status === "selesai" ? "Pesanan selesai" : "Pesanan sedang disiapkan") : o.method === "qris" ? "Menunggu pembayaran" : "Pesanan terkirim"}</h4>
+    <h4>${o.status === "dibatalkan" ? "Pesanan dibatalkan" : o.status === "selesai" ? "Pesanan selesai" : paid ? "Pesanan sedang disiapkan" : o.method === "qris" || o.method === "midtrans" ? "Menunggu pembayaran" : "Pesanan terkirim"}</h4>
     <div class="ochips">${chip("st", o.status)}${chip("pay", o.payment)}</div></div>`;
   const items = `<ul class="oitems">${o.items.map((i) => `<li><span>${i.qty}× ${esc(i.name)}</span><b>${rupiah(i.price * i.qty)}</b></li>`).join("")}
     <li class="sum"><span>Total</span><b>${rupiah(o.total)}</b></li></ul>`;
   let body = "";
   if (o.status === "dibatalkan") body = `<p class="dnote bad">Pesanan ini dibatalkan oleh kasir. Silakan hubungi kasir jika ada pertanyaan.</p>`;
+  else if (o.status === "selesai") body = `<p class="dnote good">Pesanan sudah selesai. Terima kasih sudah berkunjung!</p>`;
+  else if (o.method === "midtrans") body = autoPayBody(o);
   else if (o.method === "qris") {
     if (o.payment === "berhasil") body = `<p class="dnote good">Terima kasih! Pembayaran sudah dikonfirmasi kasir. Status pesanan diperbarui otomatis di sini.</p>`;
     else body = `${safeImg(qris) ? `<img class="qris" src="${qris}" alt="Kode QRIS ${esc(cafe.name)}">` : `<p class="dnote">Memuat QRIS…</p>`}
@@ -184,8 +221,60 @@ function renderDone() {
       ${o.payment === "gagal" ? `<p class="dnote bad">Pembayaran ditandai gagal. Silakan coba lagi atau hubungi kasir.</p>` : ""}`;
   } else body = `<a class="btn wide wa" href="${waLink(o)}" target="_blank" rel="noopener">Kirim pesanan lewat WhatsApp</a>
       <p class="dnote">Pesanan sudah tercatat di kasir. Tekan tombol di atas untuk mengirim rinciannya ke WhatsApp cafe. Pembayaran dilakukan di kasir.</p>`;
-  $("oDone").innerHTML = head + body + items + (o.note ? `<p class="dnote">Catatan: ${esc(o.note)}</p>` : "");
+  $("oDone").innerHTML = head + body + reviewBox(o) + items + (o.note ? `<p class="dnote">Catatan: ${esc(o.note)}</p>` : "");
 }
+
+/* ---------- QRIS otomatis (Midtrans) ---------- */
+const autoQr = {};          // orderId -> { qrUrl, expiresAt, sandbox, demo } | { error } | { loading: true }
+const okQrUrl = (u) => typeof u === "string" && (/^https:\/\/api(\.sandbox)?\.midtrans\.com\/[A-Za-z0-9/_~.-]+$/.test(u) || safeImg(u));
+async function fetchAutoQr(cafeId, orderId) {
+  autoQr[orderId] = { loading: true }; if (doneOrder && doneOrder.id === orderId) renderDone();
+  try { autoQr[orderId] = await requestQris(cafeId, orderId); }
+  catch (e) { autoQr[orderId] = { error: e.code === "status" ? "Pesanan ini sudah tidak menunggu pembayaran." : "QRIS otomatis gagal dibuat. Periksa koneksi lalu tekan Coba lagi." }; }
+  if (doneOrder && doneOrder.id === orderId) renderDone();
+}
+function autoPayBody(o) {
+  if (o.payment === "berhasil") return `<p class="dnote good">Terima kasih! Pembayaran terdeteksi otomatis. Status pesanan diperbarui otomatis di sini.</p>`;
+  if (o.payment === "gagal") return `<p class="dnote bad">Pembayaran gagal atau QRIS kedaluwarsa.</p>`;
+  const pg = o.pg || {}, a = autoQr[o.id] || {};
+  const qrUrl = pg.qrUrl || a.qrUrl, expiresAt = pg.expiresAt || a.expiresAt, sandbox = pg.sandbox ?? a.sandbox, demo = pg.demo || a.demo;
+  if (a.error && !qrUrl) return `<p class="dnote bad">${esc(a.error)}</p><button class="btn wide" type="button" data-retryqr="${esc(o.id)}">Coba lagi</button>`;
+  if (!okQrUrl(qrUrl)) return `<p class="dnote">Menyiapkan QRIS pembayaran…</p>`;
+  const expired = expiresAt && expiresAt < Date.now();
+  if (expired) return `<p class="dnote bad">QRIS sudah kedaluwarsa. Tekan tombol di bawah untuk membuat QRIS baru.</p><button class="btn wide" type="button" data-retryqr="${esc(o.id)}">Buat QRIS baru</button>`;
+  return `<img class="qris" src="${esc(qrUrl)}" alt="QRIS pembayaran pesanan ${esc(orderCode(o.id))}">
+    <p class="dnote">Scan dengan aplikasi bank atau e-wallet apa pun. Nominal <b>${rupiah(o.total)}</b> sudah terisi otomatis.
+      Berlaku <b id="qrLeft">${leftText(expiresAt)}</b> lagi. Layar ini berubah sendiri begitu pembayaran masuk.</p>
+    ${demo ? `<p class="dnote sandbox">Mode demo: pembayaran disimulasikan otomatis dalam beberapa detik.</p>`
+      : sandbox ? `<div class="dnote sandbox"><b>Mode uji (Sandbox Midtrans):</b> belum memakai uang sungguhan. Untuk mensimulasikan pembayaran, salin link QR di bawah lalu tempel di <a href="https://simulator.sandbox.midtrans.com/v2/qris/index" target="_blank" rel="noopener">QRIS Simulator Midtrans</a>.
+          <div class="addrow"><input readonly value="${esc(qrUrl)}" aria-label="Link QR"><button class="btn ghost sm" type="button" data-copyqr="${esc(qrUrl)}">Salin</button></div></div>` : ""}`;
+}
+const leftText = (t) => { const s = Math.max(0, Math.round(((t || 0) - Date.now()) / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
+setInterval(() => {   // hitung mundur masa berlaku QRIS
+  const el = document.getElementById("qrLeft"); if (!el || !doneOrder) return;
+  const t = (doneOrder.pg && doneOrder.pg.expiresAt) || (autoQr[doneOrder.id] || {}).expiresAt;
+  if (t && t < Date.now()) renderDone(); else el.textContent = leftText(t);
+}, 1000);
+
+// Fitur 5: ulasan setelah transaksi selesai (1 pesanan = 1 ulasan)
+function reviewBox(o) {
+  if (o.status !== "selesai") return "";
+  if (!(o.id in reviewed)) {
+    reviewed[o.id] = undefined;
+    getReview(doneCafeId, o.id).then((r) => { reviewed[o.id] = r || null; if (doneOrder && doneOrder.id === o.id) renderDone(); });
+    return `<div class="revbox"><p class="meta">Memuat ulasan…</p></div>`;
+  }
+  const r = reviewed[o.id];
+  if (r === undefined) return `<div class="revbox"><p class="meta">Memuat ulasan…</p></div>`;
+  if (r) return `<div class="revbox done"><p><b>Terima kasih atas ulasan Anda!</b></p>${reviewItemHtml(r)}</div>`;
+  return `<div class="revbox"><h5>Bagaimana pengalaman Anda di ${esc(cafe ? cafe.name : "cafe ini")}?</h5>
+    <div class="starpick" role="radiogroup" aria-label="Beri bintang">${[1, 2, 3, 4, 5].map((n) =>
+      `<button type="button" data-star="${n}" aria-label="${n} bintang" aria-pressed="${rvStars >= n}">★</button>`).join("")}</div>
+    <textarea id="rvText" maxlength="300" rows="3" placeholder="Ceritakan rasa menu, pelayanan, atau suasananya (opsional)">${esc(rvText)}</textarea>
+    <button class="btn wide" type="button" id="rvSend"${rvSending ? " disabled" : ""}>${rvSending ? "Mengirim…" : "Kirim ulasan"}</button>
+    <p class="msg" id="rvMsg"></p></div>`;
+}
+let doneCafeId = null;
 
 function renderBar() {
   const n = cartCount();
@@ -212,7 +301,51 @@ $("orderDlg").addEventListener("click", (e) => {
     const id = b.dataset.dec; cart()[id] = Math.max(0, (cart()[id] || 0) - 1);
     if (!cart()[id]) delete cart()[id]; saveCart(); render();
   } else if ((b = t("data-pay"))) { method = b.dataset.pay; $("oMsg").textContent = ""; render(); }
+  else if ((b = t("data-star"))) { rvText = ($("rvText") || {}).value || rvText; rvStars = +b.dataset.star; renderDone(); }
+  else if ((b = t("data-photo"))) openPhoto(+b.dataset.photo);
+  else if (e.target.closest("#oRevToggle")) { showReviews = !showReviews; renderInfo(); }
+  else if (e.target.closest("#rvSend")) sendReview();
+  else if ((b = t("data-retryqr"))) { if (doneOrder) fetchAutoQr(doneCafeId, doneOrder.id); }
+  else if ((b = t("data-copyqr"))) { navigator.clipboard && navigator.clipboard.writeText(b.dataset.copyqr).then(() => { b.textContent = "Tersalin"; }).catch(() => {}); }
 });
+$("orderDlg").addEventListener("input", (e) => { if (e.target.id === "rvText") rvText = e.target.value; });
+
+async function sendReview() {
+  const o = doneOrder; if (!o || rvSending) return;
+  rvText = ($("rvText") || {}).value || rvText;
+  if (!rvStars) { $("rvMsg").textContent = "Pilih 1 sampai 5 bintang dulu."; return; }
+  rvSending = true; renderDone();
+  try {
+    const data = { rating: rvStars, text: rvText.trim().slice(0, 300), name: o.customerName };
+    await addReview(doneCafeId, o.id, data);
+    reviewed[o.id] = { ...data, ts: Date.now() };
+    ls.set(REVIEWED_KEY, [...ls.get(REVIEWED_KEY, []), o.id].slice(-50));
+    window.dispatchEvent(new CustomEvent("cafelle:review"));
+    renderMine();
+  } catch (e) {
+    rvSending = false; renderDone();
+    $("rvMsg").textContent = e && e.code === "permission-denied"
+      ? "Ulasan tidak bisa dikirim. Pesanan harus berstatus Selesai dan belum pernah diulas."
+      : "Gagal mengirim ulasan. Periksa koneksi lalu coba lagi.";
+    return;
+  }
+  rvSending = false; renderDone();
+}
+
+// Penampil foto galeri
+function openPhoto(i) {
+  if (!photos.length) return;
+  pvIndex = (i + photos.length) % photos.length;
+  const p = photos[pvIndex];
+  if (!safeImg(p.data)) return;
+  $("pvImg").src = p.data; $("pvImg").alt = p.caption || "Foto cafe";
+  $("pvCap").textContent = [PHOTO_KINDS[p.kind], p.caption].filter(Boolean).join(" · ") + `  (${pvIndex + 1}/${photos.length})`;
+  if (!$("photoDlg").open) $("photoDlg").showModal();
+}
+$("pvPrev").onclick = () => openPhoto(pvIndex - 1);
+$("pvNext").onclick = () => openPhoto(pvIndex + 1);
+$("pvClose").onclick = () => $("photoDlg").close();
+$("photoDlg").addEventListener("keydown", (e) => { if (e.key === "ArrowLeft") openPhoto(pvIndex - 1); if (e.key === "ArrowRight") openPhoto(pvIndex + 1); });
 $("oBack").onclick = () => { step = "menu"; render(); };
 
 $("oNext").onclick = async () => {
@@ -232,6 +365,7 @@ $("oNext").onclick = async () => {
     carts[cafe.id] = {}; saveCart();
     remember(cafe, o);
     showDone(cafe.id, o);
+    if (o.method === "midtrans") fetchAutoQr(cafe.id, o.id);
   } catch (e) {
     $("oMsg").textContent = e.code === "stock-short" ? stockMessage(e) + " Jumlah di keranjang sudah disesuaikan."
       : "Pesanan gagal dikirim. Periksa koneksi lalu coba lagi.";
@@ -241,8 +375,9 @@ $("oNext").onclick = async () => {
 };
 
 function showDone(cafeId, o) {
-  stopDone(); doneOrder = o; step = "done";
+  stopDone(); doneOrder = o; step = "done"; doneCafeId = cafeId; rvStars = 0; rvText = "";
   doneUnsub = watchOrder(cafeId, o.id, (d) => { if (d) { doneOrder = d; if (step === "done") render(); } });
+  if (o.method === "midtrans" && o.status === "baru" && o.payment === "menunggu" && !(o.pg && o.pg.qrUrl) && !autoQr[o.id]) fetchAutoQr(cafeId, o.id);
   if (o.method === "qris" && !qris) getQris(cafeId).then((q) => { qris = q; if (step === "done") render(); });
   render();
 }
@@ -254,7 +389,7 @@ function remember(c, o) {
   ls.set(MINE_KEY, list.slice(0, 10)); watchMine();
 }
 function watchMine() {
-  const keep = ls.get(MINE_KEY, []).filter((x) => Date.now() - x.createdAt < 24 * 3600000).slice(0, 5);
+  const keep = ls.get(MINE_KEY, []).filter((x) => Date.now() - x.createdAt < 3 * 24 * 3600000).slice(0, 5);
   const ids = new Set(keep.map((x) => x.orderId));
   for (const [id, un] of myWatch) if (!ids.has(id)) { un(); myWatch.delete(id); myData.delete(id); }
   keep.forEach((x) => {
@@ -273,7 +408,7 @@ function renderMine() {
     const c = cafes.find((x) => x.id === o.cafeId);
     return `<button class="myorder" type="button" data-myorder="${esc(o.cafeId)}|${esc(o.id)}">
       <div><b>${esc(c ? c.name : "Cafe")}</b><span>${esc(orderCode(o.id))} · ${METHOD[o.method] || ""} · ${rupiah(o.total)}</span></div>
-      <div class="ochips">${chip("st", o.status)}${chip("pay", o.payment)}</div></button>`;
+      <div class="ochips">${chip("st", o.status)}${o.status === "selesai" && !isReviewed(o.id) ? `<span class="ochip rate">★ Beri ulasan</span>` : chip("pay", o.payment)}</div></button>`;
   }).join("");
 }
 $("myOrderList").addEventListener("click", (e) => {

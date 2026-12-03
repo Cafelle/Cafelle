@@ -1,6 +1,9 @@
-import { LABEL, esc, status, isStale, ago, mapQuery, countByState } from "./utils.js";
+import { esc, status, isStale, ago, mapQuery, countByState, mainState, sourceText } from "./utils.js";
+import { cameraOf } from "./crowd-state.js";
+import { ratingHtml } from "./reviews.js";
+import { safeImg } from "./image.js";
 
-const CHIPS = [["semua", "Semua"], ["sepi", "Sepi"], ["sedang", "Lumayan ramai"], ["ramai", "Ramai"], ["lama", "Data lama"]];
+const CHIPS = [["semua", "Semua"], ["sepi", "Sepi"], ["sedang", "Sedang"], ["ramai", "Ramai"], ["penuh", "Penuh"], ["lama", "Data lama"]];
 
 export function chipsHtml(cafes, filter) {
   if (!cafes.length) return "";
@@ -37,16 +40,26 @@ export function historyHtml(rows) {
 }
 
 export function cardHtml(c, opts) {
-  const stale = isStale(c), s = status(c);
+  const st = mainState(c), fromCrowd = st.from !== "barista";
+  const cam = cameraOf(c), byCamera = !!cam && cam.people === c.count;   // jumlah diisi otomatis oleh HP kamera
+  const countNote = byCamera ? " · dari kamera" : fromCrowd ? " · diisi barista" : "";
+  const metaNote = byCamera ? "Jumlah dari kamera diperbarui" : fromCrowd ? "Jumlah dari barista diperbarui" : "Diperbarui";
+  const stale = st.key === "lama", s = status(c);
+  const tint = st.key === "penuh" ? "ramai" : st.key === "lama" ? s : st.key;
   const pct = Math.min(100, Math.round(c.count / Math.max(1, c.capacity) * 100));
-  const badge = stale ? "Data lama" : c.count >= c.capacity ? "Penuh" : LABEL[s];
   const warn = c.updatedAt ? "Belum diperbarui lebih dari 2 jam, kondisi sebenarnya mungkin berbeda." : "Barista belum pernah memperbarui jumlah orang.";
-  return `<article class="card ${s}${stale ? " stale" : ""}">
-    <div class="top"><div><h2>${esc(c.name)}</h2><p class="addr">${esc(c.address)}</p></div><span class="badge">${badge}</span></div>
-    <div class="count"><b>${c.count}</b><span>orang dari ${c.capacity} kursi</span></div>
-    <div class="meter" role="img" aria-label="Terisi ${pct}%"><i style="width:${pct}%"></i></div>
+  const source = fromCrowd ? `<span class="srcnote">${esc(sourceText(st, c))}</span>` : "";
+  const cover = c.cover && safeImg(c.cover.data)
+    ? `<button class="cover" type="button" data-order="${esc(c.id)}" aria-label="Lihat ${esc(c.name)}"><img src="${c.cover.data}" alt="" loading="lazy"></button>` : "";
+  const extra = [source, ratingHtml(opts.rating)].filter(Boolean).join("");
+  return `<article class="card ${tint}${stale ? " stale" : ""}">
+    ${cover}
+    <div class="top"><div><h2>${esc(c.name)}</h2><p class="addr">${esc(c.address)}</p></div><span class="badge lv-${st.key}">${st.label}</span></div>
+    ${extra ? `<div class="cextra">${extra}</div>` : ""}
+    <div class="count"><b>${c.count}</b><span>orang dari ${c.capacity} kursi${countNote}</span></div>
+    <div class="meter m-${s}" role="img" aria-label="Terisi ${pct}%"><i style="width:${pct}%"></i></div>
     ${stale ? `<div class="warn">${warn}</div>` : ""}
-    <div class="meta">Diperbarui ${ago(c.updatedAt)}</div>
+    <div class="meta">${metaNote} ${ago(c.updatedAt)}</div>
     ${opts.showHist ? historyHtml(opts.rows) : ""}
     ${opts.showMap ? `<div class="map"><iframe loading="lazy" title="Peta ${esc(c.name)}" src="https://www.google.com/maps?q=${mapQuery(c)}&output=embed"></iframe></div>` : ""}
     <div class="actions">

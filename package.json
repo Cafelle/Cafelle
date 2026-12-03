@@ -1,0 +1,8 @@
+{
+  "name": "cafelle-pembayaran",
+  "private": true,
+  "type": "module",
+  "description": "Server kecil CAFELLE untuk pembayaran QRIS otomatis (Midtrans) di Vercel",
+  "engines": { "node": ">=18" },
+  "dependencies": { "firebase-admin": "^12.7.0" }
+}

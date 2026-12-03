@@ -31,7 +31,7 @@ service cloud.firestore {
         && d.items is list && d.items.size() > 0 && d.items.size() <= 15
         && (!('qty' in d) || (d.qty is map && d.qty.size() == d.items.size()))
         && d.total is int && d.total >= 0 && d.total <= 100000000
-        && d.method in ['qris', 'wa']
+        && d.method in ['qris', 'wa', 'midtrans']
         && d.status == 'baru' && d.payment == 'menunggu' && d.stockTaken is bool
         && (d.stockTaken == false || 'qty' in d)
         && d.createdAt is int && d.updatedAt == d.createdAt
@@ -54,6 +54,17 @@ service cloud.firestore {
         && o.stockTaken == true && o.status == 'baru'
         && o.createdAt > request.time.toMillis() - 120000
         && o.qty[mid] == resource.data.stock - d.stock;
+    }
+
+    // Fitur 4: status keramaian otomatis / manual.
+    function validCrowd(c) {
+      return c is map
+        && c.keys().hasOnly(['level', 'active', 'manual', 'until', 'at'])
+        && c.level in ['sepi', 'sedang', 'ramai', 'penuh']
+        && c.active is int && c.active >= 0 && c.active <= 100000
+        && (c.manual == null || c.manual in ['sepi', 'sedang', 'ramai', 'penuh'])
+        && (c.until == null || c.until is int)
+        && c.at is int;
     }
 
     // Validasi dokumen menu (Fitur 1).
@@ -100,12 +111,13 @@ service cloud.firestore {
         && getAfter(ownerPath(request.auth.uid)).data.lastCafe == id
         && getAfter(ownerPath(request.auth.uid)).data.cafes <= 3;
 
-      // DIPERLUAS: pemilik sekarang juga boleh mengubah 'categories' (Fitur 1) dan 'phone' (Fitur 2).
+      // DIPERLUAS: pemilik juga boleh mengubah 'categories' (Fitur 1), 'phone' (Fitur 2),
+      // 'crowd' (Fitur 4, keramaian otomatis), 'cover' (Fitur 6, foto sampul) dan 'camera' (Mode Kamera).
       // Cafe yang sudah dihapus tidak bisa diaktifkan lagi (agar batas 3 cafe tidak diakali).
       allow update: if request.auth != null
         && request.auth.uid == resource.data.ownerUid
         && request.resource.data.diff(resource.data).affectedKeys()
-             .hasOnly(['count', 'updatedAt', 'deleted', 'categories', 'phone'])
+             .hasOnly(['count', 'updatedAt', 'deleted', 'categories', 'phone', 'crowd', 'cover', 'camera'])
         && request.resource.data.count is int
         && request.resource.data.count >= 0
         && request.resource.data.count <= 5000
@@ -114,6 +126,16 @@ service cloud.firestore {
                 && request.resource.data.categories.size() <= 20))
         && (!('phone' in request.resource.data) || request.resource.data.phone == ''
             || (request.resource.data.phone is string && request.resource.data.phone.matches('^62[0-9]{8,13}$')))
+        && (!('crowd' in request.resource.data) || validCrowd(request.resource.data.crowd))
+        // Mode Kamera: { area: { people, at } }, maksimal 6 area (hanya angka, tanpa gambar)
+        && (!('camera' in request.resource.data)
+            || (request.resource.data.camera is map && request.resource.data.camera.size() <= 6))
+        && (!('cover' in request.resource.data) || request.resource.data.cover == null
+            || (request.resource.data.cover is map
+                && request.resource.data.cover.keys().hasOnly(['id', 'data'])
+                && request.resource.data.cover.id is string
+                && request.resource.data.cover.data is string
+                && request.resource.data.cover.data.size() <= 40000))
         && !(resource.data.deleted == true && request.resource.data.deleted == false);
 
       allow delete: if false;
@@ -156,6 +178,37 @@ service cloud.firestore {
           && request.resource.data.stockTaken is bool
           && request.resource.data.updatedAt is int;
         allow delete: if false;
+      }
+
+      // BARU (Fitur 5): ulasan. ID ulasan = ID pesanan, jadi 1 transaksi hanya 1 ulasan.
+      // Hanya boleh dibuat untuk pesanan berstatus 'selesai', atas nama pemesannya.
+      match /reviews/{rid} {
+        allow read: if true;
+        allow create: if request.resource.data.keys().hasOnly(['rating', 'text', 'name', 'ts'])
+          && request.resource.data.rating is int
+          && request.resource.data.rating >= 1 && request.resource.data.rating <= 5
+          && request.resource.data.text is string && request.resource.data.text.size() <= 300
+          && request.resource.data.name is string
+          && request.resource.data.ts is int
+          && request.resource.data.ts > request.time.toMillis() - 600000
+          && request.resource.data.ts < request.time.toMillis() + 600000
+          && get(orderPath(id, rid)).data.status == 'selesai'
+          && request.resource.data.name == get(orderPath(id, rid)).data.customerName;
+        allow update: if false;
+        allow delete: if isCafeOwner(id);
+      }
+
+      // BARU (Fitur 6): galeri foto cafe, diunggah pemilik.
+      match /photos/{pid} {
+        allow read: if true;
+        allow create: if isCafeOwner(id)
+          && request.resource.data.keys().hasOnly(['data', 'kind', 'caption', 'ts'])
+          && request.resource.data.data is string && request.resource.data.data.size() <= 350000
+          && request.resource.data.kind in ['suasana', 'tempat duduk', 'eksterior']
+          && request.resource.data.caption is string && request.resource.data.caption.size() <= 80
+          && request.resource.data.ts is int;
+        allow update: if false;
+        allow delete: if isCafeOwner(id);
       }
 
       // BARU (Fitur 2): gambar QRIS cafe. BARU: 'stats' = menu terlaris otomatis.

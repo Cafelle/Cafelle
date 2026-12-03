@@ -16,7 +16,7 @@ export function qtyOf(o) {
 // Status pesanan dan pembayaran (Fitur 2)
 export const ORDER_STATUS = { baru: "Baru", diproses: "Diproses", selesai: "Selesai", dibatalkan: "Dibatalkan" };
 export const PAY_STATUS = { menunggu: "Menunggu", berhasil: "Berhasil", gagal: "Gagal" };
-export const METHOD = { qris: "QRIS", wa: "WhatsApp" };
+export const METHOD = { qris: "QRIS", wa: "WhatsApp", midtrans: "QRIS otomatis" };
 export const orderCode = (id) => "#" + String(id).slice(-6).toUpperCase();
 
 // Nomor WhatsApp: 0812… / +62 812… / 812… → 62812…

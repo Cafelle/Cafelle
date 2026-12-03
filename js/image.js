@@ -1,9 +1,17 @@
 // Kompres foto di browser sebelum disimpan, supaya website tetap ringan.
 // Hasilnya berupa data URL (WebP, atau JPEG jika browser tidak mendukung WebP).
 
-export async function compressImage(file, { maxSide = 800, maxBytes = 150000 } = {}) {
+export async function compressImage(file, opts = {}) {
   if (!file || !/^image\//.test(file.type)) throw new Error("bukan-gambar");
-  const img = await loadImage(file);
+  return encode(await loadImage(URL.createObjectURL(file), true), opts);
+}
+
+// Buat versi lebih kecil dari foto yang sudah tersimpan (mis. sampul dari foto galeri).
+export async function compressDataUrl(dataUrl, opts = {}) {
+  return encode(await loadImage(dataUrl, false), opts);
+}
+
+function encode(img, { maxSide = 800, maxBytes = 150000 } = {}) {
   let side = maxSide, q = 0.82, out = "";
   for (let i = 0; i < 10; i++) {
     const scale = Math.min(1, side / Math.max(img.naturalWidth, img.naturalHeight));
@@ -22,12 +30,12 @@ export async function compressImage(file, { maxSide = 800, maxBytes = 150000 } =
   throw new Error("terlalu-besar");
 }
 
-function loadImage(file) {
+function loadImage(src, revoke) {
   return new Promise((resolve, reject) => {
-    const url = URL.createObjectURL(file), img = new Image();
-    img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
-    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("gagal-baca")); };
-    img.src = url;
+    const img = new Image();
+    img.onload = () => { if (revoke) URL.revokeObjectURL(src); resolve(img); };
+    img.onerror = () => { if (revoke) URL.revokeObjectURL(src); reject(new Error("gagal-baca")); };
+    img.src = src;
   });
 }
 
