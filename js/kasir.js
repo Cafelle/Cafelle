@@ -10,14 +10,18 @@ import { bestBadges } from "./orders.js";
 
 const VIEWS = { keramaian: "viewKeramaian", kasir: "viewKasir" };
 function showView() {
-  const v = location.hash === "#kasir" ? "kasir" : "keramaian";
+  const v = /^#(kasir|admin)$/.test(location.hash) ? "kasir" : "keramaian";
   Object.entries(VIEWS).forEach(([k, id]) => { $(id).hidden = k !== v; });
   document.querySelectorAll(".appnav [data-view]").forEach((a) => {
     if (a.dataset.view === v) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
   });
-  document.title = v === "kasir" ? (cafe ? "Kasir " + cafe.name : "Kasir") + " – CAFELLE" : "CAFELLE – Your Space, Your Moment";
+  document.title = v === "kasir" ? (cafe ? cafe.name + " · " + (location.hash === "#admin" ? "Admin" : "Kasir") : "Cafe") + " – CAFELLE" : "CAFELLE – Your Space, Your Moment";
 }
-window.addEventListener("hashchange", () => { showView(); window.scrollTo(0, 0); });
+const roleName = () => (location.hash === "#admin" ? "Admin" : "Kasir");
+window.addEventListener("hashchange", () => {
+  showView(); window.scrollTo(0, 0);
+  if (cafe && !$("kApp").hidden) $("kEyebrow").textContent = roleName();
+});
 
 const LAST_KEY = "cafelle:kasir-terakhir";
 const store = { get: (k) => { try { return localStorage.getItem(k); } catch (_) { return null; } },
@@ -25,14 +29,14 @@ const store = { get: (k) => { try { return localStorage.getItem(k); } catch (_) 
 let user = null, allCafes = [], selectedId = store.get(LAST_KEY), picking = false;
 let cafe = null, menu = [], catFilter = "Semua";
 let userKnown = false, cafesKnown = false, menuLoaded = false, menuUnsub = null, menuFor = null, loadError = false;
-let editing = null, photo = null, delArmed = false, authMode = "login", pendingCafe = null;
+let editing = null, photo = null, delArmed = false, authMode = "login", pendingCafe = null, loginRole = null;
 
 const NEW_CAT = "__baru__";
 const TAG = { ok: "Tersedia", off: "Nonaktif", habis: "HABIS" };
 const saveError = (e) => (e && e.code === "permission-denied"
   ? "Anda bukan pemilik cafe ini." : "Gagal menyimpan. Periksa koneksi lalu coba lagi.");
 
-const SECTIONS = ["kGate", "loginBox", "pickBox", "kApp"];
+const SECTIONS = ["kGate", "roleBox", "loginBox", "pickBox", "kApp"];
 function show(id) { SECTIONS.forEach((s) => { $(s).hidden = s !== id; }); }
 function gate(html) { $("kGate").innerHTML = html; show("kGate"); }
 function setHead(eyebrow, title, sub) {
@@ -64,12 +68,16 @@ function updateView() {
   if (!dbReady) return gate("<p>Firebase belum dikonfigurasi.</p>");
   if (loadError) return gate("<p>Data tidak bisa dimuat. Periksa koneksi dan aturan Firestore.</p>");
   if (!userKnown) return gate("<p>Memuat…</p>");
-  if (!user) { setHead("CAFELLE", "Kasir", ""); return show("loginBox"); }
+  if (!user) {
+    setHead("CAFELLE", "Cafe", loginRole ? "" : "Pilih cara masuk.");
+    if (!loginRole) return show("roleBox");
+    setMode(authMode); return show("loginBox");
+  }
   if (!cafesKnown) return gate("<p>Memuat…</p>");
 
   const mine = myCafes();
   if (!mine.length) {
-    setHead("CAFELLE", "Kasir", "");
+    setHead("CAFELLE", "Cafe", "");
     return gate(`<p>Akun ini belum punya cafe. Daftarkan cafe Anda dulu.</p><p><button class="btn sm" type="button" data-addcafe>+ Daftarkan cafe</button></p>`);
   }
   if (pendingCafe && !mine.some((c) => c.id === pendingCafe)) return gate("<p>Menyiapkan cafe baru…</p>");
@@ -77,7 +85,7 @@ function updateView() {
   const chosen = mine.find((c) => c.id === selectedId);
   if (!chosen || picking) {
     if (!picking && mine.length === 1) return selectCafe(mine[0].id);
-    setHead("CAFELLE", "Kasir", "Pilih cafe yang ingin Anda kelola.");
+    setHead("CAFELLE", "Cafe", "Pilih cafe yang ingin Anda kelola.");
     $("pickN").textContent = mine.length + " cafe";
     $("pickList").innerHTML = mine.map((c) => `<button class="pick" type="button" data-pick="${esc(c.id)}">
         <div><h3>${esc(c.name)}</h3><p>${esc(c.address)}</p></div><span class="btn sm">Buka kasir</span></button>`).join("");
@@ -86,7 +94,7 @@ function updateView() {
   if (menuFor !== chosen.id) return selectCafe(chosen.id);
 
   cafe = chosen;
-  setHead("Kasir", cafe.name, cafe.address);
+  setHead(roleName(), cafe.name, cafe.address);
   $("switchCafe").hidden = mine.length < 2;
   show("kApp");
   renderMenu();
@@ -159,9 +167,16 @@ $("updDelete").onclick = async function () {
   } catch (err) { $("updMsg").textContent = saveError(err); resetUpdDelete(); }
 };
 
+// Pilihan Kasir / Admin disimpan di loginRole dan menentukan bagian yang terbuka setelah masuk (#kasir / #admin).
 function setMode(m) {
+  if (loginRole !== "admin") m = "login";
   authMode = m;
-  $("lTitle").textContent = m === "login" ? "Masuk kasir" : "Daftar akun barista";
+  const who = loginRole === "admin" ? "Admin" : "Kasir";
+  $("lHint").textContent = loginRole === "admin"
+    ? "Khusus pemilik cafe untuk mengelola menu, riwayat, dan pengaturan."
+    : "Masuk dengan email dan kata sandi akun cafe ini untuk memproses pesanan.";
+  $("lToggle").hidden = loginRole !== "admin";
+  $("lTitle").textContent = m === "login" ? "Login " + who : "Daftar akun pemilik cafe";
   $("lSave").textContent = m === "login" ? "Masuk" : "Daftar";
   $("lToggle").textContent = m === "login" ? "Belum punya akun? Daftar" : "Sudah punya akun? Masuk";
   $("lMsg").textContent = "";
@@ -178,7 +193,12 @@ async function doLogin() {
 }
 $("lSave").onclick = doLogin;
 $("lPass").addEventListener("keydown", (e) => { if (e.key === "Enter") doLogin(); });
-$("kAuth").addEventListener("click", (e) => { if (e.target.id === "kLogout") kasirSession.logout(); });
+$("kAuth").addEventListener("click", (e) => { if (e.target.id === "kLogout") { loginRole = null; kasirSession.logout(); } });
+$("roleBox").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-login]"); if (!b) return;
+  loginRole = b.dataset.login; location.hash = "#" + loginRole; update();
+});
+$("lBack").onclick = () => { loginRole = null; $("lMsg").textContent = ""; update(); };
 
 const groupsNow = (also = []) => categoryGroups(cafe, [...menu.map(catOf), ...also]);
 const countIn = (c) => menu.filter((m) => catOf(m) === c).length;

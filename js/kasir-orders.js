@@ -19,18 +19,33 @@ export const currentBest = () => best;
 const fmtTime = (t) => new Date(t).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
 const fmtDate = (t) => new Date(t).toLocaleDateString("id-ID", { day: "numeric", month: "short" });
 const startOfDay = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime(); };
-const errText = (e) => (e && e.code === "stock-short" ? stockMessage(e) + " Tambah stok di tab Menu, atau batalkan pesanan."
+const errText = (e) => (e && e.code === "stock-short" ? stockMessage(e) + " Tambah stok di Admin → Menu, atau batalkan pesanan."
   : e && e.code === "permission-denied" ? "Anda bukan pemilik cafe ini." : "Gagal menyimpan. Periksa koneksi lalu coba lagi.");
 const say = (id, text, ok) => { $(id).textContent = text; $(id).classList.toggle("ok", !!ok); };
 const chip = (kind, v) => `<span class="ochip ${kind}-${esc(v)}">${kind === "pay" ? "Bayar: " : ""}${esc((kind === "pay" ? PAY_STATUS : ORDER_STATUS)[v] || v)}</span>`;
 
 const TABS = { orders: "tabOrders", menu: "tabMenu", history: "tabHistory", settings: "tabSettings" };
+// <mode> Cafe punya dua bagian: Kasir (pesanan) dan Admin (menu, riwayat, pengaturan). Alamat: #kasir atau #admin.
+const MODES = { kasir: ["orders"], admin: ["menu", "history", "settings"] };
+const hashMode = () => (location.hash === "#admin" ? "admin" : "kasir");
+let mode = hashMode();
 function showTab(t) {
+  if (!MODES[mode].includes(t)) t = MODES[mode][0];
   tab = t;
+  $("kTabs").hidden = MODES[mode].length < 2;
   Object.entries(TABS).forEach(([k, id]) => { $(id).hidden = k !== t; });
-  document.querySelectorAll("#kTabs [data-tab]").forEach((b) => b.setAttribute("aria-selected", b.dataset.tab === t));
+  document.querySelectorAll("#kTabs [data-tab]").forEach((b) => { b.hidden = !MODES[mode].includes(b.dataset.tab); b.setAttribute("aria-selected", b.dataset.tab === t); });
+  document.querySelectorAll("#kMode [data-mode]").forEach((b) => b.setAttribute("aria-selected", b.dataset.mode === mode));
   render();
 }
+function setMode(m) {
+  if (!MODES[m]) return;
+  mode = m; showTab(tab);
+  if (tab === "history") loadReviews();
+}
+$("kMode").addEventListener("click", (e) => { const b = e.target.closest("[data-mode]"); if (b) location.hash = "#" + b.dataset.mode; });
+window.addEventListener("hashchange", () => { if (/^#(kasir|admin)$/.test(location.hash) && hashMode() !== mode) setMode(hashMode()); });
+// </mode>
 $("kTabs").addEventListener("click", (e) => {
   const b = e.target.closest("[data-tab]"); if (!b) return;
   showTab(b.dataset.tab);
@@ -199,7 +214,7 @@ function beep() {
 }
 function updateBadges() {
   const n = cafe ? orders.filter((o) => o.status === "baru").length : 0;
-  for (const id of ["newBadge", "navBadge"]) { const el = $(id); if (el) { el.textContent = n; el.hidden = !n; } }
+  for (const id of ["newBadge", "navBadge", "modeBadge"]) { const el = $(id); if (el) { el.textContent = n; el.hidden = !n; } }
 }
 
 function render() {

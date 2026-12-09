@@ -132,9 +132,9 @@ $("buyBox").addEventListener("click", (e) => {
   if (b.dataset.buy === "tanpa") { setGuestOrder(true); $("roleDlg").close(); }
   else openAccount("pembeli");
 });
-$("buyBack").onclick = () => showRole("pilih");
+$("buyBack").onclick = () => $("roleDlg").close();
 $("roleCancel").onclick = () => $("roleDlg").close();
-$("bBack").onclick = () => showRole(accRole === "pembeli" ? "beli" : "pilih");
+$("bBack").onclick = () => $("roleDlg").close();
 $("bToggle").onclick = () => setAccMode(accMode === "login" ? "daftar" : "login");
 $("bSave").onclick = async () => {
   const email = $("bEmail").value.trim(), pass = $("bPass").value;
@@ -162,10 +162,10 @@ let landingOn = false;
 function setLanding(on) {
   landingOn = on;
   $("landing").hidden = !on;
-  document.body.classList.toggle("onlanding", on && location.hash !== "#kasir");
+  document.body.classList.toggle("onlanding", on && !/^#(kasir|admin)$/.test(location.hash));
   if (on) $("landMsg").textContent = "";
 }
-window.addEventListener("hashchange", () => document.body.classList.toggle("onlanding", landingOn && location.hash !== "#kasir"));
+window.addEventListener("hashchange", () => document.body.classList.toggle("onlanding", landingOn && !/^#(kasir|admin)$/.test(location.hash)));
 
 setLanding(!hint.get(ROLE_HINT));
 
