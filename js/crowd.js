@@ -1,4 +1,3 @@
-// Fitur 4: deteksi keramaian otomatis dari pesanan aktif.
 import { doc, collection, updateDoc, writeBatch, FieldPath } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { kasirDb } from "./firebase.js";
 import { esc } from "./utils.js";
@@ -15,12 +14,8 @@ export function crowdHtml(c, { long = false } = {}) {
   return `<span class="crowd ${s.level}" title="Dihitung otomatis dari pesanan aktif dibanding kapasitas kursi">${esc(CROWD[s.level])}${long ? ` <small>· ${esc(how)}</small>` : ""}</span>`;
 }
 
-// Ditulis oleh jendela Kasir (pemilik cafe).
 export const saveCrowd = (cafeId, crowd) => updateDoc(doc(kasirDb, "cafes", cafeId), { crowd });
 
-// Mode Kamera: tiap HP hanya menulis areanya sendiri (camera.<area>), jadi beberapa HP tidak saling menimpa.
-// Sekaligus mengisi otomatis jumlah pengunjung (count & updatedAt) = total semua area kamera yang aktif,
-// dan (bila history = true) mencatat riwayat per jam seperti tombol "Perbarui jumlah".
 export function saveCamera(cafeId, area, people, { total, capacity, history } = {}) {
   const now = Date.now(), ref = doc(kasirDb, "cafes", cafeId), batch = writeBatch(kasirDb);
   if (Number.isInteger(total)) {

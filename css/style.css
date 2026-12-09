@@ -9,7 +9,6 @@
 html{background:var(--bg1)}
 body{margin:0;min-height:100vh;overflow-x:hidden;color:var(--ink);font:400 16px/1.6 Manrope,system-ui,sans-serif;background:linear-gradient(160deg,var(--bg1) 0%,var(--bg2) 55%,var(--bg3) 100%)}
 .wrap{max-width:1040px;margin:0 auto;padding:14px 20px 64px}
-
 .hero{position:relative;padding:8px 0 34px;isolation:isolate}
 .orbs{position:absolute;inset:-40px -60px auto -60px;height:380px;z-index:-1;pointer-events:none;-webkit-mask-image:linear-gradient(#000 55%,transparent);mask-image:linear-gradient(#000 55%,transparent)}
 .orbs span{position:absolute;border-radius:50%;filter:blur(55px);opacity:.9;animation:drift 18s ease-in-out infinite alternate}
@@ -28,7 +27,6 @@ h1,.hero p{position:relative;z-index:1}
 .hero p.tagline{font:italic 400 clamp(1.5rem,3.6vw,2.1rem)/1.2 "Instrument Serif",Georgia,serif;color:var(--ink);margin:0 0 10px;max-width:none}
 .hero p.sub{max-width:38ch}
 .hero p{margin:0;max-width:40ch;color:var(--mute);font-size:1.08rem}
-
 .tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 24px}
 .search{flex:1 1 220px;min-height:50px;padding:12px 22px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--ink);font:inherit;box-shadow:var(--shadow);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 .search::placeholder{color:var(--mute)}
@@ -44,7 +42,6 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
 .btn.danger{background:transparent;color:var(--ramai);border:1px solid var(--ramai);margin-right:auto;box-shadow:none}
 .btn.danger.armed{background:var(--ramai-fill);color:#fff}
 .btn:disabled{opacity:.6;cursor:wait}
-
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:20px;align-items:start}
 .card{--tint:var(--lama-tint);background:linear-gradient(180deg,var(--tint),var(--surface) 62%);border:1px solid var(--line);border-radius:28px;padding:26px 24px 22px;display:flex;flex-direction:column;gap:16px;box-shadow:var(--shadow);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);transition:transform .25s}
 .card:hover{transform:translateY(-3px)}
@@ -76,7 +73,6 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
 .axis{display:flex;justify-content:space-between;font-size:.74rem;color:var(--mute);margin-top:4px}
 .empty{grid-column:1/-1;text-align:center;padding:52px 20px;border:1px dashed var(--line);border-radius:28px;color:var(--mute);background:var(--surface)}
 .setup{background:var(--ramai-bg);color:var(--ramai);border-radius:20px;padding:16px 18px;margin-bottom:18px;font-weight:600}
-
 dialog{border:0;border-radius:30px;padding:28px;width:min(420px,92vw);background:var(--solid);color:var(--ink);max-height:92vh;overflow:auto;box-shadow:0 24px 60px rgba(60,90,130,.3)}
 dialog::backdrop{background:rgba(40,60,90,.35);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)}
 dialog h3{font:400 1.8rem "Instrument Serif",Georgia,serif;margin:0 0 4px}
@@ -90,7 +86,6 @@ input{width:100%;min-height:46px;padding:11px 16px;border:1px solid var(--line);
 .link{background:none;border:0;color:var(--ink);font:700 .88rem Manrope,sans-serif;cursor:pointer;padding:8px 0;margin-top:10px;text-decoration:underline}
 .note{font-size:.82rem;color:var(--mute);margin-top:36px;text-align:center}
 .credit{font-size:.82rem;color:var(--mute);text-align:center;margin-top:8px}
-
 @media (max-width:560px){
   .wrap{padding:8px 16px 48px}
   h1{margin-top:22px}
@@ -105,7 +100,6 @@ input{width:100%;min-height:46px;padding:11px 16px;border:1px solid var(--line);
   .row .btn{flex:1 1 auto}
 }
 @media (prefers-reduced-motion:reduce){.orbs span{animation:none}.meter i,.card,.btn,.chip{transition:none}}
-/* ===== Tambahan: halaman kasir & menu (Fitur 1) ===== */
 .page-head{display:flex;flex-direction:column;gap:14px;padding:8px 0 22px}
 .page-head .back{align-self:flex-start}
 .eyebrow{margin:0;font:700 .76rem Manrope,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
@@ -136,7 +130,6 @@ input{width:100%;min-height:46px;padding:11px 16px;border:1px solid var(--line);
 .mitem.habis,.mitem.off{background:rgba(236,238,233,.88)}
 .mitem.habis .mthumb img,.mitem.off .mthumb img{filter:grayscale(1);opacity:.55}
 .mitem.habis h3,.mitem.habis .mprice{color:var(--mute)}
-
 .form-dlg{background:var(--bg2);width:min(560px,92vw)}
 .fhead{background:var(--solid);border-radius:22px;border-top:8px solid #56AE6B;padding:18px 20px 14px}
 .fhead .meta{margin:4px 0 0}
@@ -165,7 +158,6 @@ input{width:100%;min-height:46px;padding:11px 16px;border:1px solid var(--line);
 .catrow small{color:var(--mute);font-size:.8rem}
 .addrow{display:flex;gap:8px}
 .addrow input{flex:1;min-width:0}
-
 @media (max-width:560px){
   .form-dlg{width:100%;padding:20px 14px calc(22px + env(safe-area-inset-bottom,0px))}
   .addrow .btn{flex:none}
@@ -175,8 +167,6 @@ input{width:100%;min-height:46px;padding:11px 16px;border:1px solid var(--line);
   .mlist{grid-template-columns:repeat(2,1fr)}
 }
 @media (prefers-reduced-motion:reduce){.switch input,.switch input::after{transition:none}}
-
-/* ===== Tambahan: dua jendela dalam satu alamat (#keramaian & #kasir) ===== */
 [hidden]{display:none !important}
 body.has-nav .wrap{padding-bottom:120px}
 .appnav{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:50;display:flex;gap:4px;width:min(380px,calc(100% - 28px));padding:5px;border-radius:999px;background:rgba(255,255,255,.88);border:1px solid var(--line);box-shadow:0 14px 34px rgba(70,110,70,.24);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
@@ -199,8 +189,6 @@ body.has-nav .wrap{padding-bottom:120px}
 #viewKasir .page-head{padding-top:18px}
 .mlist .pick{margin:0}
 #viewKasir:not([hidden]) + .credit{margin-top:44px}
-
-/* ===== Tambahan: transaksi (Fitur 2) ===== */
 :root{--info:#2F5D8A;--info-bg:#DCE7F3}
 .nbadge{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:99px;background:var(--ramai);color:#fff;font:700 .72rem/1 Manrope,sans-serif;margin-left:4px}
 .appnav a{position:relative}
@@ -210,14 +198,12 @@ body.has-nav .wrap{padding-bottom:120px}
 .ktabs button{flex:1 1 auto;min-height:44px;padding:8px 10px;border:0;border-radius:999px;background:transparent;color:var(--mute);font:700 .84rem Manrope,sans-serif;cursor:pointer;white-space:nowrap}
 .ktabs button[aria-selected="true"]{background:var(--btn-bg);color:var(--btn-ink)}
 .cats .chip small,.ktabs small{font-weight:600;color:var(--mute)}
-
 .ochips{display:flex;flex-wrap:wrap;gap:6px}
 .ochip{display:inline-flex;align-items:center;padding:3px 10px;border-radius:999px;font:700 .72rem/1.5 Manrope,sans-serif;white-space:nowrap;background:var(--solid);color:var(--mute);border:1px solid var(--line)}
 .ochip.st-baru,.ochip.pay-menunggu{background:var(--sedang-bg);color:var(--sedang);border-color:transparent}
 .ochip.st-diproses{background:var(--info-bg);color:var(--info);border-color:transparent}
 .ochip.st-selesai,.ochip.pay-berhasil{background:var(--sepi-bg);color:var(--sepi);border-color:transparent}
 .ochip.st-dibatalkan,.ochip.pay-gagal{background:var(--ramai-bg);color:var(--ramai);border-color:transparent}
-
 .olist{display:grid;gap:12px}
 .ocard{background:var(--surface);border:1px solid var(--line);border-left:6px solid var(--sedang-bg);border-radius:22px;padding:14px 16px;box-shadow:var(--shadow);display:grid;gap:8px}
 .ocard.st-diproses{border-left-color:var(--info-bg)}
@@ -232,7 +218,6 @@ body.has-nav .wrap{padding-bottom:120px}
 .oact .btn{flex:1 1 auto}
 .oact .btn.danger{margin-right:0;flex:0 1 auto}
 .ocard .msg{margin:0}
-
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:4px 0 14px}
 .stat{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:12px 14px;box-shadow:var(--shadow)}
 .stat span{display:block;font-size:.76rem;color:var(--mute);font-weight:600}
@@ -248,8 +233,6 @@ body.has-nav .wrap{padding-bottom:120px}
 .panel.setting{max-width:none;margin-bottom:14px}
 .panel.setting .meta{margin:4px 0 0}
 img.qris{display:block;width:100%;max-width:320px;margin:14px auto;border-radius:18px;background:#fff;border:1px solid var(--line)}
-
-/* Pesan menu (pelanggan) */
 .actions .btn.order{flex-basis:100%}
 .order-dlg{padding:0;width:min(620px,94vw);background:var(--bg2);flex-direction:column}
 .order-dlg[open]{display:flex}
@@ -297,8 +280,6 @@ img.qris{display:block;width:100%;max-width:320px;margin:14px auto;border-radius
 @media (min-width:700px){.order-dlg .cats{flex-wrap:wrap;overflow:visible;margin:0 0 4px;padding:2px 0 8px}}
 .msg.ok{color:var(--sepi)}
 @media (max-width:380px){.ktabs button{padding:8px 7px;font-size:.78rem}}
-
-/* ===== Kategori berkelompok Drink / Food ===== */
 .msub{display:flex;align-items:baseline;gap:8px;margin:14px 0 10px;font:700 .8rem Manrope,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--t1)}
 .msub span{color:var(--mute);letter-spacing:0}
 .mgroup + .msub{margin-top:4px}
@@ -310,8 +291,6 @@ img.qris{display:block;width:100%;max-width:320px;margin:14px auto;border-radius
 .catgroup{margin:16px 0 0;font:700 .76rem Manrope,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--t1)}
 .chip.gchip{font-weight:700;letter-spacing:.04em}
 .chip.gchip:not([aria-pressed="true"]){border-color:var(--t2)}
-
-/* ===== Best Seller & diskon ===== */
 .badges{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 4px}
 .bs{display:inline-flex;align-items:center;padding:2px 9px;border-radius:999px;font:700 .68rem/1.5 Manrope,sans-serif;letter-spacing:.02em;background:#F3D98B;color:#6B4A00}
 .bs.auto{background:var(--ramai-bg);color:var(--ramai)}
@@ -335,23 +314,17 @@ em.disc{font-style:normal;font-size:.72rem;font-weight:700;color:var(--ramai);ba
 .toplist li small{grid-column:1/-1;color:var(--mute);font-size:.76rem}
 #hTop{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:2px 16px 12px;margin:0 0 14px}
 #hTop:empty{display:none}
-
-/* ===== Stok otomatis (Fitur 3) ===== */
 .stk{font-weight:700;color:var(--sedang)}
 .stk.ok{color:var(--sepi)}
 .mside .btn + .btn{margin-left:0}
 #oMenuMsg{margin:0 0 4px}
 #oMenuMsg:empty{display:none}
-
-/* Tanda pembayaran berhasil */
 .paid{display:grid;justify-items:center;gap:4px;text-align:center;padding:22px 16px;margin:0 0 6px;border-radius:22px;background:var(--sepi-bg);color:var(--sepi);animation:pop .35s ease-out}
 .paid svg{width:64px;height:64px;padding:12px;border-radius:50%;background:#56AE6B;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 .paid b{font:400 1.7rem/1.1 "Instrument Serif",Georgia,serif;color:var(--ink)}
 .paid span{font-size:.86rem;font-weight:600}
 @keyframes pop{from{transform:scale(.92);opacity:0}to{transform:none;opacity:1}}
 @media (prefers-reduced-motion:reduce){.paid{animation:none}}
-
-/* ===== Fitur 4: keramaian otomatis ===== */
 .crowd{display:inline-flex;align-items:center;gap:6px;padding:4px 11px;border-radius:999px;font:700 .76rem/1.4 Manrope,sans-serif;white-space:nowrap}
 .crowd::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
 .crowd small{font-weight:600;opacity:.85}
@@ -369,8 +342,6 @@ em.disc{font-style:normal;font-size:.72rem;font-weight:700;color:var(--ramai);ba
 .crowdpick button[data-crowd="ramai"][aria-pressed="true"]{background:#FBDDBF;color:#A04E07}
 .crowdpick button[data-crowd="penuh"][aria-pressed="true"]{background:#F6D0CB;color:#A3271B}
 #crowdState .crowd{vertical-align:middle}
-
-/* ===== Fitur 5: rating & ulasan ===== */
 .rating{display:inline-flex;align-items:baseline;gap:5px;font-size:.86rem;white-space:nowrap}
 .rating b{font-weight:700}
 .rating small{color:var(--mute)}
@@ -398,8 +369,6 @@ em.disc{font-style:normal;font-size:.72rem;font-weight:700;color:var(--ramai);ba
 .ochip.rate{background:#FFF4D1;color:#7A5200;border-color:transparent}
 .hreviews{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:2px 16px 14px;margin:0 0 14px;display:grid;gap:8px}
 .hreviews .msub{justify-content:space-between}
-
-/* ===== Fitur 6: galeri & sampul ===== */
 .card .cover{display:block;width:calc(100% + 24px);margin:-14px -12px 0;padding:0;border:0;border-radius:22px;overflow:hidden;aspect-ratio:16/9;background:var(--bg2);cursor:pointer}
 .card .cover img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .3s}
 .card .cover:hover img{transform:scale(1.03)}
@@ -430,8 +399,6 @@ em.disc{font-style:normal;font-size:.72rem;font-weight:700;color:var(--ramai);ba
 }
 @media (prefers-reduced-motion:reduce){.card .cover img{transition:none}}
 .gact .btn{font-size:.78rem;padding:6px 10px;min-height:40px}
-
-/* ===== Satu label utama di kartu cafe ===== */
 .card .badge.lv-sepi{background:#D6EDD3;color:#256B3F}
 .card .badge.lv-sedang{background:#F8EBC0;color:#7A5200}
 .card .badge.lv-ramai{background:#FBDDBF;color:#A04E07}
@@ -440,8 +407,6 @@ em.disc{font-style:normal;font-size:.72rem;font-weight:700;color:var(--ramai);ba
 .srcnote{font-size:.78rem;font-weight:600;color:var(--mute)}
 .card .meter.m-sepi i{background:var(--sepi-fill)}.card .meter.m-sedang i{background:var(--sedang-fill)}.card .meter.m-ramai i{background:var(--ramai-fill)}
 .card.stale .meter i{background:var(--mute)}
-
-/* ===== Mode Kamera ===== */
 .camform{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
 .camform label{margin:0;font-size:.8rem}
 .camform input,.camform select{margin-top:4px;width:100%;min-height:44px;padding:9px 12px;border:1px solid var(--line);border-radius:14px;background:var(--solid);color:var(--ink);font:inherit;font-weight:400}
@@ -456,13 +421,53 @@ em.disc{font-style:normal;font-size:.72rem;font-weight:700;color:var(--ramai);ba
 .camtest{margin-top:12px}
 .camtest summary{cursor:pointer;font-weight:700;font-size:.86rem;min-height:32px}
 @media (max-width:380px){.camform{grid-template-columns:1fr}}
-
-/* ===== QRIS otomatis (Midtrans) ===== */
 .dnote.sandbox{background:#EAF1FB;color:#24476E;font-size:.84rem}
 .dnote.sandbox a{color:inherit;font-weight:700}
 .dnote.sandbox .addrow{margin-top:8px}
 .dnote.sandbox input{min-height:40px;font-size:.78rem;background:#fff}
 .ometa.autopay{color:var(--info);font-weight:600}
-
-/* ===== Data cafe di Kasir ===== */
 #pickBox .addcafe{margin-top:12px}
+.revbox .rvname{width:100%;min-height:44px;margin:8px 0 0;padding:8px 14px;border:1px solid var(--line);border-radius:14px;background:var(--bg2);color:var(--ink);font:inherit}
+.revbox .rvnote{margin:8px 0 0;font-size:.8rem}
+.revbox .rvbtns{display:flex;gap:8px;margin-top:10px}
+.revbox [data-rvcancel]{display:block;margin:8px auto 0}
+#oInfo .stars{font-size:.85rem}
+.authbar .who{color:var(--ink);overflow-wrap:anywhere}
+#roleBox{display:grid;gap:10px;margin:6px 0 4px}
+.rolebtn{display:block;width:100%;text-align:left;padding:14px 16px;border:1px solid var(--line);border-radius:18px;background:var(--solid);color:var(--ink);font:inherit;cursor:pointer;text-decoration:none}
+.rolebtn:hover,.rolebtn:focus-visible{border-color:var(--accent,#4C8F54)}
+.rolebtn b{display:block;font-size:1rem;margin-bottom:2px}
+.rolebtn span{display:block;font-size:.84rem;color:var(--mute);line-height:1.45}
+#oReviews .revhead{margin:16px 0 6px;font-size:.95rem}
+.authbar .btn.armed{border-color:#C0392B;color:#C0392B}
+.onlanding #viewKeramaian > :not(#landing), .onlanding .appnav{display:none !important}
+.landing{padding-bottom:28px}
+.land-hero{padding-bottom:18px}
+.landing .eyebrow{margin:30px 0 -18px;font:700 .78rem Manrope,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--mute);position:relative;z-index:1}
+.land-title{font:400 clamp(1.6rem,5vw,2.1rem)/1.15 "Instrument Serif",Georgia,serif;color:var(--ink);margin:26px 0 14px}
+.land-feats{display:grid;gap:12px;grid-template-columns:1fr}
+.feat{background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:16px 18px;box-shadow:var(--shadow)}
+.feat .fic{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:14px;background:var(--bg1);font-size:1.25rem;margin-bottom:8px}
+.feat b{display:block;font-size:1rem;color:var(--ink)}
+.feat p{margin:4px 0 0;color:var(--mute);font-size:.9rem;line-height:1.5}
+.land-roles{display:grid;gap:10px}
+.land-roles .rolebtn{box-shadow:var(--shadow)}
+@media (min-width:720px){
+  .land-feats{grid-template-columns:repeat(2,1fr)}
+  .land-roles{grid-template-columns:repeat(3,1fr)}
+}
+.land-cta{margin-top:18px;position:relative;z-index:1}
+.buyonly{background:var(--bg3);border:1px solid var(--line);border-radius:18px;padding:12px 14px;margin:4px 0 12px}
+.buyonly p{margin:0 0 8px;font-size:.9rem;color:var(--ink)}
+#roleDlg .acc-title{margin:0 0 6px;font:400 1.8rem "Instrument Serif",Georgia,serif;color:var(--ink)}
+#buyBox .rolelist{display:grid;gap:10px;margin:8px 0 12px}
+html,body{overflow-x:hidden}
+.hero{overflow-x:clip}
+.tools,.chips{min-width:0;max-width:100%}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.actions .btn{width:100%;justify-content:center;text-align:center}
+.actions .btn.order{grid-column:1/-1}
+@media (max-width:640px){
+  .chips{max-width:calc(100% + 32px)}
+  .actions .btn{flex:none}
+}

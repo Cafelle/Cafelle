@@ -1,4 +1,3 @@
-// Firebase Admin untuk server (memakai kunci service account dari pengaturan Vercel).
 let db = null;
 export async function getDb() {
   if (db) return db;

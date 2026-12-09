@@ -13,9 +13,6 @@ export function subscribeCafes(onData, onError) {
 
 export const MAX_CAFES = 3;
 
-// Cafe baru + penghitung owners/{uid} disimpan bersamaan (batas 3 cafe per akun).
-// ownedNow = jumlah cafe aktif akun ini, dipakai untuk akun lama yang belum punya penghitung.
-// database: koneksi yang dipakai (bawaan: db; jendela Kasir mengirim kasirDb agar memakai sesi Kasir).
 export async function addCafe({ name, address, capacity }, ownerUid, ownedNow = 0, database = db) {
   const ref = doc(collection(database, "cafes")), oRef = doc(database, "owners", ownerUid);
   const o = await getDoc(oRef);
@@ -35,7 +32,6 @@ export function updateCount(cafe, count, database = db) {
   return batch.commit();
 }
 
-// Hapus (soft delete) seperti sebelumnya; jika akun punya penghitung, slotnya dikembalikan.
 export async function removeCafe(id, ownerUid, database = db) {
   const ref = doc(database, "cafes", id), data = { deleted: true, updatedAt: Date.now() };
   const o = ownerUid ? await getDoc(doc(database, "owners", ownerUid)).catch(() => null) : null;

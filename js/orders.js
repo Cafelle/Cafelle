@@ -1,25 +1,23 @@
-import { collection, doc, getDoc, setDoc, updateDoc, deleteDoc, onSnapshot, query, where, orderBy, limit, runTransaction }
+import { collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, onSnapshot, query, where, orderBy, limit, runTransaction }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { db, kasirDb } from "./firebase.js";
+import { waitRole, canOrderNow } from "./profile.js";
 import { priceOf } from "./menu.js";
 
-// Error stok kurang: e.code === "stock-short", e.short = [{ name, left, need }]
 const stockError = (short) => Object.assign(new Error("stok kurang"), { code: "stock-short", short });
 export const stockMessage = (e) => e.short.map((x) => x.left > 0
   ? `Stok ${x.name} tinggal ${x.left} (dipesan ${x.need}).` : `${x.name} sudah habis.`).join(" ");
-// Jumlah per menu dalam pesanan (pesanan lama tanpa field qty dihitung dari items).
+
 export function qtyOf(o) {
   if (o.qty && typeof o.qty === "object") return { ...o.qty };
   const q = {}; (o.items || []).forEach((i) => { if (i.menuId) q[i.menuId] = (q[i.menuId] || 0) + (i.qty || 0); }); return q;
 }
 
-// Status pesanan dan pembayaran (Fitur 2)
 export const ORDER_STATUS = { baru: "Baru", diproses: "Diproses", selesai: "Selesai", dibatalkan: "Dibatalkan" };
 export const PAY_STATUS = { menunggu: "Menunggu", berhasil: "Berhasil", gagal: "Gagal" };
 export const METHOD = { qris: "QRIS", wa: "WhatsApp", midtrans: "QRIS otomatis" };
 export const orderCode = (id) => "#" + String(id).slice(-6).toUpperCase();
 
-// Nomor WhatsApp: 0812… / +62 812… / 812… → 62812…
 export function normalizePhone(s) {
   let d = String(s || "").replace(/\D/g, "");
   if (d.startsWith("0")) d = "62" + d.slice(1);
@@ -27,7 +25,6 @@ export function normalizePhone(s) {
   return /^62\d{8,13}$/.test(d) ? d : "";
 }
 
-/* ---------- Sisi pelanggan (sesi Cek Keramaian / tanpa login) ---------- */
 export function subscribePublicMenu(cafeId, onData, onError) {
   return onSnapshot(collection(db, "cafes", cafeId, "menu"),
     (snap) => onData(snap.docs.map((d) => ({ id: d.id, ...d.data() }))), onError);
@@ -38,11 +35,12 @@ export async function getQris(cafeId) {
   catch (_) { return null; }
 }
 
-// Fitur 3: pesanan dibuat dan stok setiap menu dipotong dalam SATU transaksi.
-// Harga & stok dibaca ulang dari database supaya selalu yang terbaru.
-// lines: [{ menuId, qty }]
 export async function createOrder(cafeId, { customerName, note, lines, method }) {
   const ref = doc(collection(db, "cafes", cafeId, "orders"));
+
+  const st = await waitRole();
+  if (!canOrderNow(st)) throw Object.assign(new Error("need-buyer"), { code: "need-buyer" });
+  const buyerUid = st.role === "pembeli" && st.user ? st.user.uid : null;
   const qty = {}; lines.forEach((l) => { qty[l.menuId] = (qty[l.menuId] || 0) + l.qty; });
   let saved = null;
   await runTransaction(db, async (tx) => {
@@ -59,10 +57,20 @@ export async function createOrder(cafeId, { customerName, note, lines, method })
     const now = Date.now(), total = items.reduce((t, i) => t + i.price * i.qty, 0);
     saved = { customerName, note, items, qty, total, method, status: "baru", payment: "menunggu",
       stockTaken: true, createdAt: now, updatedAt: now };
+    if (buyerUid) saved.buyerUid = buyerUid;
     tx.set(ref, saved);
     snaps.forEach((s, i) => tx.update(s.ref, { stock: s.data().stock - qty[ids[i]], lastOrder: ref.id }));
   });
   return { id: ref.id, ...saved };
+}
+
+export async function accountOrders(uid, cafeIds, sinceMs) {
+  const res = await Promise.all(cafeIds.map((cid) =>
+    getDocs(query(collection(db, "cafes", cid, "orders"), where("buyerUid", "==", uid), limit(20)))
+      .then((snap) => snap.docs.filter((d) => d.data().buyerUid === uid)
+        .map((d) => ({ cafeId: cid, orderId: d.id, createdAt: d.data().createdAt || 0 })))
+      .catch(() => [])));
+  return res.flat().filter((x) => x.createdAt >= sinceMs);
 }
 
 export function watchOrder(cafeId, orderId, onData, onError) {
@@ -70,16 +78,14 @@ export function watchOrder(cafeId, orderId, onData, onError) {
     (s) => onData(s.exists() ? { id: s.id, ...s.data() } : null), onError || (() => onData(null)));
 }
 
-/* ---------- Terlaris otomatis (hari ini & minggu ini) ---------- */
 const pad = (n) => String(n).padStart(2, "0");
 export const dayKey = (t = Date.now()) => { const d = new Date(t); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
-export function weekStart(t = Date.now()) {          // Senin 00.00 waktu setempat
+export function weekStart(t = Date.now()) {
   const d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.getTime();
 }
 export const weekKey = (t = Date.now()) => dayKey(weekStart(t));
 export const TOP_N = 3;
 
-// Hitung dari pesanan yang sudah diterima kasir (diproses / selesai).
 export function computeBest(orders, now = Date.now()) {
   const d0 = new Date(now); d0.setHours(0, 0, 0, 0);
   const tally = (since) => {
@@ -91,7 +97,7 @@ export function computeBest(orders, now = Date.now()) {
   };
   return { day: dayKey(now), today: tally(d0.getTime()), weekKey: weekKey(now), week: tally(weekStart(now)) };
 }
-// Label otomatis yang masih berlaku untuk tanggal sekarang: { menuId: ["today","week"] }
+
 export function bestBadges(stats, now = Date.now()) {
   const out = {};
   if (!stats) return out;
@@ -103,7 +109,6 @@ export function subscribePublicStats(cafeId, onData) {
   return onSnapshot(doc(db, "cafes", cafeId, "assets", "stats"), (s) => onData(s.exists() ? s.data() : null), () => onData(null));
 }
 
-/* ---------- Sisi kasir (sesi Kasir) ---------- */
 export const HISTORY_DAYS = 30;
 
 export function subscribeOrders(cafeId, onData, onError) {
@@ -113,9 +118,6 @@ export function subscribeOrders(cafeId, onData, onError) {
     (snap) => onData(snap.docs.map((d) => ({ id: d.id, ...d.data() }))), onError);
 }
 
-// Ubah pesanan oleh kasir dalam transaksi, sekaligus mengatur stok:
-// - diterima (diproses/selesai) atau lunas, padahal stok belum dipotong -> potong stok (pesanan lama)
-// - dibatalkan dan stok sudah dipotong -> kembalikan stok
 export async function updateOrder(cafeId, orderId, change) {
   const oRef = doc(kasirDb, "cafes", cafeId, "orders", orderId);
   await runTransaction(kasirDb, async (tx) => {

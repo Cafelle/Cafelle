@@ -41,7 +41,7 @@ export function historyHtml(rows) {
 
 export function cardHtml(c, opts) {
   const st = mainState(c), fromCrowd = st.from !== "barista";
-  const cam = cameraOf(c), byCamera = !!cam && cam.people === c.count;   // jumlah diisi otomatis oleh HP kamera
+  const cam = cameraOf(c), byCamera = !!cam && cam.people === c.count;
   const countNote = byCamera ? " · dari kamera" : fromCrowd ? " · diisi barista" : "";
   const metaNote = byCamera ? "Jumlah dari kamera diperbarui" : fromCrowd ? "Jumlah dari barista diperbarui" : "Diperbarui";
   const stale = st.key === "lama", s = status(c);
@@ -63,7 +63,7 @@ export function cardHtml(c, opts) {
     ${opts.showHist ? historyHtml(opts.rows) : ""}
     ${opts.showMap ? `<div class="map"><iframe loading="lazy" title="Peta ${esc(c.name)}" src="https://www.google.com/maps?q=${mapQuery(c)}&output=embed"></iframe></div>` : ""}
     <div class="actions">
-      <button class="btn sm order" data-order="${esc(c.id)}">Pesan menu</button>
+      <button class="btn sm order" data-order="${esc(c.id)}">${opts.canOrder ? "Pesan menu" : "Lihat & beri ulasan"}</button>
       <button class="btn sm" data-hist="${esc(c.id)}">${opts.showHist ? "Tutup riwayat" : "Riwayat"}</button>
       <button class="btn sm" data-map="${esc(c.id)}">${opts.showMap ? "Tutup peta" : "Peta"}</button>
       <a class="btn ghost sm" href="https://www.google.com/maps/search/?api=1&query=${mapQuery(c)}" target="_blank" rel="noopener">Google Maps</a>

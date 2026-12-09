@@ -1,6 +1,6 @@
  <!DOCTYPE html>
 <html lang="id">
-<head>  
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#F5F6F2">
@@ -11,6 +11,38 @@
 <body class="has-nav">
 <div class="wrap">
   <div id="viewKeramaian" class="view">
+  <section id="landing" class="landing" hidden>
+    <header class="hero land-hero">
+      <div class="orbs" aria-hidden="true"><span></span><span></span><span></span></div>
+      <div class="hero-in">
+        <div>
+          <p class="eyebrow">Selamat datang di</p>
+          <h1>CAFELLE</h1>
+          <p class="tagline">Your Space, Your Moment.</p>
+          <p class="sub">CAFELLE membantu Anda memilih cafe yang pas: cek seberapa ramai sebuah cafe sebelum berangkat, pesan menu dari HP, bayar dengan QRIS, dan baca ulasan pengunjung lain.</p>
+          <button class="btn land-cta" type="button" data-toroles>Mulai sekarang ↓</button>
+        </div>
+      </div>
+      <img class="hero-art" src="img/hero.svg" alt="" width="480" height="360">
+    </header>
+
+    <h2 class="land-title">Apa yang bisa dilakukan di CAFELLE?</h2>
+    <div class="land-feats">
+      <div class="feat"><span class="fic" aria-hidden="true">👥</span><b>Cek keramaian langsung</b><p>Lihat apakah cafe sedang Sepi, Sedang, Ramai, atau Penuh. Datanya dari kamera cafe, pesanan aktif, dan barista.</p></div>
+      <div class="feat"><span class="fic" aria-hidden="true">☕</span><b>Pesan menu dari HP</b><p>Lihat menu, stok, best seller, dan diskon. Masuk sebagai Pembeli untuk memesan; pesanan langsung masuk ke kasir cafe.</p></div>
+      <div class="feat"><span class="fic" aria-hidden="true">📱</span><b>Bayar dengan QRIS</b><p>Scan dan bayar dari aplikasi apa pun. Status lunas tercatat otomatis.</p></div>
+      <div class="feat"><span class="fic" aria-hidden="true">⭐</span><b>Ulasan pengunjung</b><p>Baca rating dan ulasan cafe. Tulis ulasan Anda sendiri setelah memesan atau masuk.</p></div>
+    </div>
+
+    <h2 class="land-title" id="landRoles">Masuk sebagai</h2>
+    <div class="land-roles">
+      <button class="rolebtn" type="button" data-role="tamu"><b>👋 Tamu</b><span>Masuk/daftar akun Tamu dengan email. Lihat keramaian & menu, lalu beri rating atau ulasan cafe. (Tidak bisa memesan.)</span></button>
+      <button class="rolebtn" type="button" data-role="pembeli"><b>🧾 Pembeli</b><span>Pesan menu tanpa login, atau masuk/daftar akun untuk memesan sekaligus memberi rating & ulasan.</span></button>
+      <a class="rolebtn" href="#kasir" data-role="kasir"><b>🧑‍🍳 Kasir</b><span>Untuk pemilik & barista: pesanan, menu, stok, dan pengaturan cafe.</span></a>
+    </div>
+    <p class="msg" id="landMsg"></p>
+  </section>
+
   <header class="hero">
     <div class="orbs" aria-hidden="true"><span></span><span></span><span></span></div>
     <div class="authbar" id="authBar"></div>
@@ -38,7 +70,7 @@
 
   <main class="grid" id="grid" aria-live="polite"></main>
   <img class="ground" src="img/ground.svg" alt="" width="1200" height="140">
-  <p class="note">Jumlah pengunjung dimasukkan oleh barista dan bukan hitungan otomatis. Angka yang belum diperbarui lebih dari 2 jam ditandai sebagai data lama.</p>
+  <p class="note">Keramaian dihitung dari kamera cafe, pesanan aktif, dan laporan barista. Data yang sudah lama tidak diperbarui ditandai sebagai data lama.</p>
   </div>
 
   <div id="viewKasir" class="view" hidden>
@@ -192,7 +224,6 @@
   <footer class="credit">Dibuat oleh<br><b>AL-GIFARI SYAWAL</b> (NIM 250209501002) dan <b>MAJEEDAH MAHYUDDIN</b> (NIM 250209500023)</footer>
 </div>
 
-
 <dialog id="updDlg">
   <h3 id="updName">Perbarui jumlah pengunjung</h3>
   <p class="meta" id="updCap"></p>
@@ -208,6 +239,40 @@
     <button class="btn ghost" id="updCancel">Batal</button>
     <button class="btn" id="updSave">Simpan jumlah</button>
   </div>
+</dialog>
+
+<dialog id="roleDlg">
+  <h3>Masuk sebagai</h3>
+  <div id="roleBox">
+    <button class="rolebtn" type="button" data-role="tamu"><b>👋 Tamu</b><span>Akun Tamu (email). Hanya bisa memberi rating/ulasan cafe. Untuk memesan, pilih Pembeli.</span></button>
+    <button class="rolebtn" type="button" data-role="pembeli"><b>🧾 Pembeli</b><span>Pesan tanpa login, atau masuk akun untuk memesan & memberi ulasan.</span></button>
+    <a class="rolebtn" href="#kasir" data-role="kasir"><b>🧑‍🍳 Kasir</b><span>Untuk pemilik & barista: pesanan, menu, dan pengaturan cafe.</span></a>
+  </div>
+  <div id="buyBox" hidden>
+    <h4 class="acc-title">Pembeli</h4>
+    <p class="meta">Pilih cara Anda memesan:</p>
+    <div class="rolelist">
+      <button class="rolebtn" type="button" data-buy="tanpa"><b>🛒 Pesan tanpa login</b><span>Langsung pesan menu tanpa akun. Tidak bisa memberi rating atau ulasan.</span></button>
+      <button class="rolebtn" type="button" data-buy="akun"><b>🔐 Masuk / daftar akun Pembeli</b><span>Bisa memesan menu sekaligus memberi rating & ulasan.</span></button>
+    </div>
+    <div class="row"><button class="btn ghost" type="button" id="buyBack">Kembali</button></div>
+  </div>
+  <div id="buyerBox" hidden>
+    <h4 class="acc-title" id="accTitle">Akun Pembeli</h4>
+    <p class="meta" id="buyerHint">Masuk ke akun pembeli Anda.</p>
+    <label for="bEmail">Email</label><input id="bEmail" type="email" autocomplete="email">
+    <label for="bPass">Kata sandi</label><input id="bPass" type="password" autocomplete="current-password">
+    <p class="msg" id="bMsg"></p>
+    <div class="row"><button class="btn ghost" type="button" id="bBack">Kembali</button><button class="btn" type="button" id="bSave">Masuk</button></div>
+    <p class="meta">Belum punya akun? <button class="link sm" type="button" id="bToggle">Daftar</button></p>
+  </div>
+  <div id="upBox" hidden>
+    <h4 class="acc-title">Jadikan akun Pembeli?</h4>
+    <p class="meta" id="upHint">Akun Tamu Anda akan menjadi akun Pembeli, sehingga bisa memesan menu dan membayar. Ulasan Anda tetap ada. Perubahan ini tidak bisa dibatalkan.</p>
+    <div class="row"><button class="btn ghost" type="button" id="upCancel">Batal</button><button class="btn" type="button" id="upSave">Ya, jadikan Pembeli</button></div>
+  </div>
+  <p class="msg" id="roleMsg"></p>
+  <div class="row" id="roleClose"><button class="btn ghost" type="button" id="roleCancel">Tutup</button></div>
 </dialog>
 
 <dialog id="addDlg">
@@ -324,7 +389,7 @@
 
 <dialog id="orderDlg" class="order-dlg">
   <div class="ohead">
-    <div><p class="eyebrow">Pesan di</p><h3 id="oCafe">Cafe</h3></div>
+    <div><p class="eyebrow" id="oEyebrow">Pesan di</p><h3 id="oCafe">Cafe</h3></div>
     <button class="iconbtn" id="oClose" type="button" aria-label="Tutup">×</button>
   </div>
   <section id="oStepMenu">

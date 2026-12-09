@@ -21,8 +21,6 @@ export function ago(t) {
   return h < 24 ? h + " jam lalu" : Math.floor(h / 24) + " hari lalu";
 }
 
-// Status utama kartu cafe (lihat urutan di bawah); keterangan sumbernya ada di sourceText().
-// Urutan: status manual pemilik > kamera > pesanan aktif > angka barista.
 export function mainState(c) {
   const k = crowdOf(c);
   if (k && k.manual) return { key: k.level, label: CROWD[k.level], from: "pemilik", crowd: k };
@@ -47,7 +45,6 @@ export function matchesFilter(c, filter) {
   return filter === "semua" || mainState(c).key === filter;
 }
 
-// Keterangan sumber status utama, mis. "kamera · 14 orang terdeteksi".
 export function sourceText(st, c) {
   if (st.from === "pemilik") return "diatur pemilik";
   if (st.from === "kamera") return `kamera · ${st.camera.people} orang terdeteksi`;

@@ -8,7 +8,6 @@ import { compressImage, safeImg, sizeKb } from "./image.js";
 import { attachOrders, currentBest } from "./kasir-orders.js";
 import { bestBadges } from "./orders.js";
 
-/* ---------- Dua jendela dalam satu alamat: #keramaian dan #kasir ---------- */
 const VIEWS = { keramaian: "viewKeramaian", kasir: "viewKasir" };
 function showView() {
   const v = location.hash === "#kasir" ? "kasir" : "keramaian";
@@ -20,7 +19,6 @@ function showView() {
 }
 window.addEventListener("hashchange", () => { showView(); window.scrollTo(0, 0); });
 
-/* ---------- Status ---------- */
 const LAST_KEY = "cafelle:kasir-terakhir";
 const store = { get: (k) => { try { return localStorage.getItem(k); } catch (_) { return null; } },
   set: (k, v) => { try { localStorage.setItem(k, v); } catch (_) {} } };
@@ -97,13 +95,12 @@ function updateView() {
 
 $("pickList").addEventListener("click", (e) => { const b = e.target.closest("[data-pick]"); if (b) selectCafe(b.dataset.pick); });
 $("switchCafe").addEventListener("click", () => { picking = true; update(); });
-// Tombol "Kasir" di kartu cafe (jendela Cek Keramaian) langsung membuka cafe itu.
+
 document.addEventListener("click", (e) => {
   const a = e.target.closest("[data-kasir]");
   if (a) { selectedId = a.dataset.kasir; picking = false; store.set(LAST_KEY, selectedId); update(); }
 });
 
-/* ---------- Data cafe: daftarkan, perbarui jumlah, hapus (dipindah dari jendela pengunjung) ---------- */
 function renderCafeInfo() {
   if (!cafe) return;
   $("cafeInfo").innerHTML = `Saat ini <b>${cafe.count}</b> dari ${cafe.capacity} kursi` + (cafe.updatedAt ? ` · diperbarui ${esc(ago(cafe.updatedAt))}` : "");
@@ -127,7 +124,7 @@ $("addSave").onclick = async () => {
   try {
     const id = await addCafe({ name, address, capacity }, user.uid, myCafes().length, kasirDb);
     $("addDlg").close();
-    pendingCafe = id; selectedId = id; picking = false; store.set(LAST_KEY, id); update();   // langsung buka kasir cafe baru
+    pendingCafe = id; selectedId = id; picking = false; store.set(LAST_KEY, id); update();
   } catch (err) { $("addMsg").textContent = err.code === "cafe-limit" ? "Satu akun maksimal punya " + MAX_CAFES + " cafe." : saveError(err); }
   finally { $("addSave").disabled = myCafes().length >= MAX_CAFES; }
 };
@@ -162,7 +159,6 @@ $("updDelete").onclick = async function () {
   } catch (err) { $("updMsg").textContent = saveError(err); resetUpdDelete(); }
 };
 
-/* ---------- Masuk / daftar / keluar (sesi Kasir) ---------- */
 function setMode(m) {
   authMode = m;
   $("lTitle").textContent = m === "login" ? "Masuk kasir" : "Daftar akun barista";
@@ -184,14 +180,13 @@ $("lSave").onclick = doLogin;
 $("lPass").addEventListener("keydown", (e) => { if (e.key === "Enter") doLogin(); });
 $("kAuth").addEventListener("click", (e) => { if (e.target.id === "kLogout") kasirSession.logout(); });
 
-/* ---------- Daftar menu ---------- */
 const groupsNow = (also = []) => categoryGroups(cafe, [...menu.map(catOf), ...also]);
 const countIn = (c) => menu.filter((m) => catOf(m) === c).length;
 const cleanCat = (t) => t.replace(/\|/g, " ").replace(/\s+/g, " ").trim().slice(0, 30);
 
 function renderMenu() {
   const groups = groupsNow();
-  // Chip induk (Drink / Food) menampilkan seluruh kelompoknya; chip lain satu kategori.
+
   const chipList = groups.flatMap((g) => [{ key: g.name, label: g.name, cats: g.cats, group: true },
     ...g.cats.filter((c) => c !== g.name).map((c) => ({ key: c, label: c, cats: [c] }))]);
   if (catFilter !== "Semua" && !chipList.some((x) => x.key === catFilter)) catFilter = "Semua";
@@ -229,7 +224,6 @@ function renderMenu() {
 
 const autoBadges = () => bestBadges(currentBest());
 
-// Panel "Terlaris otomatis" di tab Menu
 function renderBest() {
   const b = currentBest(), name = (id) => (menu.find((m) => m.id === id) || {}).name || "Menu dihapus";
   const col = (title, list) => `<div><p class="catgroup">${title}</p>${list && list.length
@@ -270,7 +264,7 @@ $("menuList").addEventListener("click", (e) => {
   const b = e.target.closest("[data-edit]");
   if (b) return openForm(menu.find((m) => m.id === b.dataset.edit));
   const r = e.target.closest("[data-restock]");
-  if (r) {   // menu HABIS: buka form, langsung ke isian stok
+  if (r) {
     openForm(menu.find((m) => m.id === r.dataset.restock));
     $("mAvail").checked = true; $("mStock").focus(); $("mStock").select();
     $("mMsg").textContent = "Isi jumlah stok baru, lalu simpan. Menu langsung bisa dipesan lagi.";
@@ -279,7 +273,6 @@ $("menuList").addEventListener("click", (e) => {
 });
 $("addMenu").onclick = () => openForm(null);
 
-/* ---------- Form menu ---------- */
 function fillCategorySelect(selected) {
   $("mCat").innerHTML = groupsNow([selected]).map((g) => `<optgroup label="${esc(g.name)}">${g.cats.map((c) =>
       `<option value="${esc(c)}"${c === selected ? " selected" : ""}>${esc(c === g.name ? g.name + " (umum)" : c)}</option>`).join("")}</optgroup>`).join("")
@@ -407,7 +400,6 @@ $("mDelete").onclick = async () => {
   catch (e) { $("mMsg").textContent = saveError(e); armDelete(false); }
 };
 
-/* ---------- Kelola kategori ---------- */
 function renderCats() {
   const custom = customEntries(cafe);
   $("catList").innerHTML = groupsNow().map((g) => `<p class="catgroup">${esc(g.name)}</p>` + g.cats.map((c) => {
@@ -441,7 +433,6 @@ $("catList").addEventListener("click", async (e) => {
   catch (err) { $("catMsg").textContent = saveError(err); b.disabled = false; }
 });
 
-/* ---------- Mulai ---------- */
 showView();
 if (dbReady) {
   kasirSession.watchUser((u) => { user = u; userKnown = true; update(); });

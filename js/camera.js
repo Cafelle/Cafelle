@@ -1,13 +1,11 @@
- // Mode Kamera: HP menghitung jumlah orang di area duduk dan hanya mengirim ANGKANYA.
-// Gambar diolah di HP ini saja (TensorFlow.js + COCO-SSD) dan tidak pernah dikirim/disimpan.
 import { $ } from "./utils.js";
 import { saveCamera, cameraOf, HEARTBEAT_MS } from "./crowd.js";
 
 const TF_URL = "https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js";
 const SSD_URL = "https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js";
-const MIN_SCORE = 0.45;       // keyakinan minimum sebuah kotak dianggap "orang"
-const SHOTS = 3;              // tiap putaran dideteksi 3x berselang 0,6 detik, diambil yang terbanyak
-const HISTORY_EVERY = 15 * 60000; // catat riwayat per jam (grafik "Riwayat") tiap 15 menit
+const MIN_SCORE = 0.45;
+const SHOTS = 3;
+const HISTORY_EVERY = 15 * 60000;
 
 let cafe = null, stream = null, model = null, modelBase = "", timer = null, running = false, busy = false;
 let area = "Indoor", wake = null, last = { n: null, at: 0 }, lastHistory = 0;
@@ -114,7 +112,6 @@ function draw(boxes) {
   $("camCount").textContent = `${boxes.length} orang`;
 }
 
-// Total semua area kamera yang masih aktif (area ini memakai angka terbaru).
 const totalWith = (a, n, now) => (cameraOf({ camera: { ...(cafe.camera || {}), [a]: { people: n, at: now } } }, now) || { people: n }).people;
 
 async function send(n) {
@@ -133,7 +130,6 @@ $("camStart").onclick = start;
 $("camStop").onclick = () => stop("Kamera dihentikan. Data area ini akan diabaikan setelah 5 menit.");
 $("camHide").onchange = () => $("camView").classList.toggle("hidden-preview", $("camHide").checked);
 
-// Uji tanpa kamera: kirim angka manual sebagai data kamera area ini.
 $("camTestSend").onclick = async () => {
   if (!cafe) return;
   const n = Number($("camTestNum").value);

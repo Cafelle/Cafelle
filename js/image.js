@@ -1,12 +1,8 @@
-// Kompres foto di browser sebelum disimpan, supaya website tetap ringan.
-// Hasilnya berupa data URL (WebP, atau JPEG jika browser tidak mendukung WebP).
-
 export async function compressImage(file, opts = {}) {
   if (!file || !/^image\//.test(file.type)) throw new Error("bukan-gambar");
   return encode(await loadImage(URL.createObjectURL(file), true), opts);
 }
 
-// Buat versi lebih kecil dari foto yang sudah tersimpan (mis. sampul dari foto galeri).
 export async function compressDataUrl(dataUrl, opts = {}) {
   return encode(await loadImage(dataUrl, false), opts);
 }
@@ -39,6 +35,5 @@ function loadImage(src, revoke) {
   });
 }
 
-// Hanya tampilkan gambar yang memang hasil kompresi kita (data URL base64).
 export const safeImg = (s) => typeof s === "string" && /^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(s);
 export const sizeKb = (dataUrl) => Math.round((dataUrl.length * 3) / 4 / 1024);

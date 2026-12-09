@@ -1,9 +1,7 @@
 import { collection, doc, setDoc, updateDoc, deleteDoc, onSnapshot, arrayUnion, arrayRemove }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { kasirDb as db } from "./firebase.js"; // ditulis dengan sesi login Kasir
+import { kasirDb as db } from "./firebase.js";
 
-// Kategori bawaan (bahasa Inggris), dikelompokkan dalam induk Drink dan Food.
-// "Drink" sendiri = minuman umum (tempat menu lama "Minuman").
 export const CATEGORY_GROUPS = [
   { name: "Drink", cats: ["Drink", "Coffee", "Non Coffee", "Fresh"] },
   { name: "Food", cats: ["Main Course", "Snack"] }
@@ -13,13 +11,9 @@ export const OTHER_GROUP = "Other";
 export const DEFAULT_CATEGORIES = CATEGORY_GROUPS.flatMap((g) => g.cats);
 export const MAX_CUSTOM_CATEGORIES = 20;
 
-// Menu lama yang masih memakai nama kategori lama tetap tampil di kategori barunya.
-// Data di database tidak diubah; nama baru tersimpan saat menu itu diedit.
 export const LEGACY_CATEGORIES = { "Minuman": "Drink", "Makanan Berat": "Main Course", "Cemilan": "Snack" };
 export const catOf = (m) => LEGACY_CATEGORIES[m.category] || m.category;
 
-// Kategori tambahan disimpan di cafe.categories sebagai "Induk|Nama", mis. "Food|Dessert".
-// Isian lama tanpa "|" dianggap kelompok Other.
 export function customEntries(cafe) {
   const raw = cafe && Array.isArray(cafe.categories) ? cafe.categories : [];
   return raw.filter((r) => typeof r === "string" && r).map((r) => {
@@ -30,7 +24,6 @@ export function customEntries(cafe) {
 export const customCategories = (cafe) => customEntries(cafe).map((e) => e.name);
 export const customRaw = (group, name) => group + "|" + name;
 
-// Susunan lengkap: [{ name, cats }]. extra = kategori yang dipakai menu tapi tidak terdaftar.
 export function categoryGroups(cafe, extra = []) {
   const groups = CATEGORY_GROUPS.map((g) => ({ name: g.name, cats: [...g.cats] }));
   const other = { name: OTHER_GROUP, cats: [] };
@@ -48,7 +41,6 @@ export const groupOf = (cafe, cat) => (categoryGroups(cafe, [cat]).find((g) => g
 
 export const rupiah = (n) => "Rp " + Math.round(Number(n) || 0).toLocaleString("id-ID");
 
-// Diskon per menu: discountType "pct" (persen) atau "rp" (potongan rupiah).
 export function priceOf(m) {
   const base = Math.max(0, Math.round(Number(m.price) || 0)), d = Math.max(0, Math.round(Number(m.discount) || 0));
   if (!d) return base;
@@ -61,7 +53,6 @@ export const discountLabel = (m) => (!hasDiscount(m) ? "" : m.discountType === "
 export const priceHtml = (m) => (hasDiscount(m)
   ? `<s>${rupiah(m.price)}</s> ${rupiah(priceOf(m))} <em class="disc">${discountLabel(m)}</em>` : rupiah(m.price));
 
-// Label: Best Seller (pilihan pemilik) + terlaris otomatis ("today" / "week").
 export function badgeHtml(m, auto = []) {
   const b = [];
   if (m.bestSeller) b.push(`<span class="bs">Best Seller</span>`);
@@ -70,7 +61,6 @@ export function badgeHtml(m, auto = []) {
   return b.length ? `<div class="badges">${b.join("")}</div>` : "";
 }
 
-// ok = bisa dipesan, habis = stok 0, off = dinonaktifkan pemilik
 export const menuStatus = (m) => (!m.available ? "off" : (m.stock || 0) <= 0 ? "habis" : "ok");
 
 export function subscribeMenu(cafeId, onData, onError) {
@@ -78,7 +68,6 @@ export function subscribeMenu(cafeId, onData, onError) {
     (snap) => onData(snap.docs.map((d) => ({ id: d.id, ...d.data() }))), onError);
 }
 
-// data: { name, category, price, desc, photo, stock, available }
 export function saveMenu(cafeId, menuId, data) {
   const now = Date.now();
   if (menuId) return updateDoc(doc(db, "cafes", cafeId, "menu", menuId), { ...data, updatedAt: now });
@@ -87,6 +76,5 @@ export function saveMenu(cafeId, menuId, data) {
 
 export const deleteMenu = (cafeId, menuId) => deleteDoc(doc(db, "cafes", cafeId, "menu", menuId));
 
-// raw = "Induk|Nama" (lihat customEntries)
 export const addCategory = (cafeId, raw) => updateDoc(doc(db, "cafes", cafeId), { categories: arrayUnion(raw) });
 export const removeCategory = (cafeId, raw) => updateDoc(doc(db, "cafes", cafeId), { categories: arrayRemove(raw) });
