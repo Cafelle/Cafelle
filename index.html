@@ -1,4 +1,4 @@
- <!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="id">
 <head>
 <meta charset="utf-8">
@@ -38,7 +38,7 @@
     <div class="land-roles">
       <button class="rolebtn" type="button" data-role="tamu"><b>👋 Tamu</b><span>Masuk/daftar akun Tamu dengan email. Lihat keramaian & menu, lalu beri rating atau ulasan cafe. (Tidak bisa memesan.)</span></button>
       <button class="rolebtn" type="button" data-role="pembeli"><b>🧾 Pembeli</b><span>Pesan menu tanpa login, atau masuk/daftar akun untuk memesan sekaligus memberi rating & ulasan.</span></button>
-      <a class="rolebtn" href="#kasir" data-role="kasir"><b>🧑‍🍳 Kasir</b><span>Untuk pemilik & barista: pesanan, menu, stok, dan pengaturan cafe.</span></a>
+      <a class="rolebtn" href="#kasir" data-role="kasir"><b>🧑‍🍳 Cafe</b><span>Untuk pemilik & barista. Pilih Kasir (pesanan) atau Admin (menu, riwayat & pengaturan cafe).</span></a>
     </div>
     <p class="msg" id="landMsg"></p>
   </section>
@@ -78,7 +78,7 @@
     <div class="authbar" id="kAuth"></div>
     <div>
       <p class="eyebrow" id="kEyebrow">CAFELLE</p>
-      <h2 class="page-title" id="kName">Kasir</h2>
+      <h2 class="page-title" id="kName">Cafe</h2>
       <p class="page-sub" id="kAddr"></p>
       <a class="btn ghost sm switch-cafe" id="switchCafe" href="#kasir" hidden>Ganti cafe</a>
     </div>
@@ -86,14 +86,24 @@
 
   <div id="kGate" class="empty"><p>Memuat…</p></div>
 
+  <section id="cafeRoleBox" class="panel" hidden>
+    <h2 class="panel-title">Masuk ke cafe</h2>
+    <p class="meta">Pilih bagian yang ingin Anda buka.</p>
+    <div class="mlist">
+      <button class="pick" type="button" data-login="kasir"><div><h3>🧾 Login Kasir</h3><p>Melihat dan memproses pesanan pelanggan.</p></div><span class="btn sm">Masuk</span></button>
+      <button class="pick" type="button" data-login="admin"><div><h3>🛠️ Login Admin</h3><p>Mengelola menu, riwayat, dan pengaturan cafe.</p></div><span class="btn sm">Masuk</span></button>
+    </div>
+  </section>
+
   <section id="loginBox" class="panel" hidden>
-    <h2 class="panel-title" id="lTitle">Masuk kasir</h2>
-    <p class="meta">Khusus barista atau pemilik cafe untuk mengelola menu dan pesanan.</p>
+    <h2 class="panel-title" id="lTitle">Masuk cafe</h2>
+    <p class="meta" id="lHint">Khusus barista atau pemilik cafe untuk mengelola menu dan pesanan.</p>
     <label for="lEmail">Email</label><input id="lEmail" type="email" autocomplete="username">
     <label for="lPass">Kata sandi (minimal 6 karakter)</label><input id="lPass" type="password" autocomplete="current-password">
     <p class="msg" id="lMsg"></p>
     <button class="btn wide" id="lSave" type="button">Masuk</button>
     <button class="link" id="lToggle" type="button">Belum punya akun? Daftar</button>
+    <button class="link" id="lBack" type="button">← Ganti pilihan Kasir / Admin</button>
   </section>
 
   <section id="pickBox" hidden>
@@ -103,7 +113,7 @@
   </section>
 
   <div id="kApp" hidden>
-    <nav class="ktabs" id="kTabs" aria-label="Bagian kasir">
+    <nav class="ktabs" id="kTabs" aria-label="Menu bagian cafe">
       <button type="button" data-tab="orders" aria-selected="true">Pesanan <span class="nbadge" id="newBadge" hidden>0</span></button>
       <button type="button" data-tab="menu" aria-selected="false">Menu</button>
       <button type="button" data-tab="history" aria-selected="false">Riwayat</button>
@@ -246,7 +256,7 @@
   <div id="roleBox">
     <button class="rolebtn" type="button" data-role="tamu"><b>👋 Tamu</b><span>Akun Tamu (email). Hanya bisa memberi rating/ulasan cafe. Untuk memesan, pilih Pembeli.</span></button>
     <button class="rolebtn" type="button" data-role="pembeli"><b>🧾 Pembeli</b><span>Pesan tanpa login, atau masuk akun untuk memesan & memberi ulasan.</span></button>
-    <a class="rolebtn" href="#kasir" data-role="kasir"><b>🧑‍🍳 Kasir</b><span>Untuk pemilik & barista: pesanan, menu, dan pengaturan cafe.</span></a>
+    <a class="rolebtn" href="#kasir" data-role="kasir"><b>🧑‍🍳 Cafe</b><span>Untuk pemilik & barista. Pilih Kasir (pesanan) atau Admin (menu, riwayat & pengaturan cafe).</span></a>
   </div>
   <div id="buyBox" hidden>
     <h4 class="acc-title">Pembeli</h4>
@@ -430,7 +440,7 @@
 
 <nav class="appnav" aria-label="Pilih jendela">
   <a href="#keramaian" data-view="keramaian" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm8 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM2 19c0-3 2.7-5 6-5s6 2 6 5M14.5 14.2c.5-.1 1-.2 1.5-.2 3.3 0 6 2 6 5"/></svg>Cek Keramaian</a>
-  <a href="#kasir" data-view="kasir"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Zm3 5h6M9 12h6M9 16h3"/></svg>Kasir<span class="nbadge" id="navBadge" hidden>0</span></a>
+  <a href="#kasir" data-view="kasir"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Zm3 5h6M9 12h6M9 16h3"/></svg>Cafe<span class="nbadge" id="navBadge" hidden>0</span></a>
 </nav>
 <script type="module" src="js/app.js"></script>
 <script type="module" src="js/kasir.js"></script>

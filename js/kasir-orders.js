@@ -32,10 +32,8 @@ let mode = hashMode();
 function showTab(t) {
   if (!MODES[mode].includes(t)) t = MODES[mode][0];
   tab = t;
-  $("kTabs").hidden = MODES[mode].length < 2;
   Object.entries(TABS).forEach(([k, id]) => { $(id).hidden = k !== t; });
   document.querySelectorAll("#kTabs [data-tab]").forEach((b) => { b.hidden = !MODES[mode].includes(b.dataset.tab); b.setAttribute("aria-selected", b.dataset.tab === t); });
-  document.querySelectorAll("#kMode [data-mode]").forEach((b) => b.setAttribute("aria-selected", b.dataset.mode === mode));
   render();
 }
 function setMode(m) {
@@ -43,7 +41,6 @@ function setMode(m) {
   mode = m; showTab(tab);
   if (tab === "history") loadReviews();
 }
-$("kMode").addEventListener("click", (e) => { const b = e.target.closest("[data-mode]"); if (b) location.hash = "#" + b.dataset.mode; });
 window.addEventListener("hashchange", () => { if (/^#(kasir|admin)$/.test(location.hash) && hashMode() !== mode) setMode(hashMode()); });
 // </mode>
 $("kTabs").addEventListener("click", (e) => {
@@ -214,7 +211,7 @@ function beep() {
 }
 function updateBadges() {
   const n = cafe ? orders.filter((o) => o.status === "baru").length : 0;
-  for (const id of ["newBadge", "navBadge", "modeBadge"]) { const el = $(id); if (el) { el.textContent = n; el.hidden = !n; } }
+  for (const id of ["newBadge", "navBadge"]) { const el = $(id); if (el) { el.textContent = n; el.hidden = !n; } }
 }
 
 function render() {

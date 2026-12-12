@@ -18,7 +18,11 @@ function showView() {
   document.title = v === "kasir" ? (cafe ? cafe.name + " · " + (location.hash === "#admin" ? "Admin" : "Kasir") : "Cafe") + " – CAFELLE" : "CAFELLE – Your Space, Your Moment";
 }
 const roleName = () => (location.hash === "#admin" ? "Admin" : "Kasir");
+let lastRole = location.hash === "#admin" ? "admin" : "kasir";
+const navCafe = document.querySelector('.appnav [data-view="kasir"]');
+if (navCafe) navCafe.addEventListener("click", (e) => { if (lastRole === "admin") { e.preventDefault(); location.hash = "#admin"; } });
 window.addEventListener("hashchange", () => {
+  if (/^#(kasir|admin)$/.test(location.hash)) lastRole = location.hash.slice(1);
   showView(); window.scrollTo(0, 0);
   if (cafe && !$("kApp").hidden) $("kEyebrow").textContent = roleName();
 });
@@ -36,7 +40,7 @@ const TAG = { ok: "Tersedia", off: "Nonaktif", habis: "HABIS" };
 const saveError = (e) => (e && e.code === "permission-denied"
   ? "Anda bukan pemilik cafe ini." : "Gagal menyimpan. Periksa koneksi lalu coba lagi.");
 
-const SECTIONS = ["kGate", "roleBox", "loginBox", "pickBox", "kApp"];
+const SECTIONS = ["kGate", "cafeRoleBox", "loginBox", "pickBox", "kApp"];
 function show(id) { SECTIONS.forEach((s) => { $(s).hidden = s !== id; }); }
 function gate(html) { $("kGate").innerHTML = html; show("kGate"); }
 function setHead(eyebrow, title, sub) {
@@ -70,7 +74,7 @@ function updateView() {
   if (!userKnown) return gate("<p>Memuat…</p>");
   if (!user) {
     setHead("CAFELLE", "Cafe", loginRole ? "" : "Pilih cara masuk.");
-    if (!loginRole) return show("roleBox");
+    if (!loginRole) return show("cafeRoleBox");
     setMode(authMode); return show("loginBox");
   }
   if (!cafesKnown) return gate("<p>Memuat…</p>");
@@ -194,7 +198,7 @@ async function doLogin() {
 $("lSave").onclick = doLogin;
 $("lPass").addEventListener("keydown", (e) => { if (e.key === "Enter") doLogin(); });
 $("kAuth").addEventListener("click", (e) => { if (e.target.id === "kLogout") { loginRole = null; kasirSession.logout(); } });
-$("roleBox").addEventListener("click", (e) => {
+$("cafeRoleBox").addEventListener("click", (e) => {
   const b = e.target.closest("[data-login]"); if (!b) return;
   loginRole = b.dataset.login; location.hash = "#" + loginRole; update();
 });
